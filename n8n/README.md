@@ -2,6 +2,14 @@
 
 [Download the workflow JSON](feedlatch-supplier-check.json). It runs only when you click **Execute workflow**. The first run compares two synthetic snapshots, finds six issues and creates a CSV and a JSON report. It uses built-in nodes, has no credentials, calls no external services and never changes stock.
 
+## What to send back to the supplier
+
+In the fictional run, the lamp price falls from 49.00 to 4.90. Desk stock drops from 12 to 0. The tray price rises from 32.00 to 40.00, exactly the 25% threshold. Before accepting the new file, ask for a confirmed price list and stock count, and check why `CHAIR-510` and `SHELF-611` disappeared. The two missing rows also trigger the 20% row count threshold. Those five item changes produce six findings.
+
+[Review the same six findings in a browser](https://feedlatch.pages.dev/check?demo=1&src=workflow) with no n8n setup. The MIT workflow and its exports are free for commercial use.
+
+If you send reports to clients, [try a branded supplier review](https://feedlatch.pages.dev/report?case=supplier&src=workflow). The editor starts with the same fictional inputs. For a private trial with local data, select the two original snapshots again. Nothing is transferred from n8n. The editor is part of the optional [Agency Kit](https://feedlatch.pages.dev/kit?src=workflow#license), $299 once per business for 1.x. There is no charge to evaluate it privately.
+
 ## Try it in n8n
 
 1. Create a blank workflow. Use the workflow menu and select **Import from File**. Choose `feedlatch-supplier-check.json`. Inspect the nodes before running.

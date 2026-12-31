@@ -2,6 +2,20 @@
 
 The standalone workflow is [reconcile-stocktake-by-location.json](reconcile-stocktake-by-location.json). See [instructions and the worked example](reconcile-stocktake-by-location.md) and [the MIT notice](reconcile-stocktake-by-location.LICENSE).
 
+## Which rows need a recount?
+
+Start with the [example worksheet](fixtures/review.csv). `LAMP-204` totals 19 on both sides. Check East and West separately before investigating a transfer. For three other lines the next step depends on the evidence.
+
+| Item | Physical count | Next step |
+| --- | --- | --- |
+| DESK-110, East | 0 entered | Recount the three-unit shortage. |
+| TRAY-040, West | Row present, quantity blank | Get the missing quantity. |
+| HOOK-007, East | Row missing | Check whether the shelf was in scope. |
+
+[Open the same example in a browser](https://feedlatch.pages.dev/stocktake?demo=1&src=workflow). The workflow and its CSV and JSON exports are free for commercial use under the MIT license.
+
+For a separate client deliverable, [preview the ten review rows with your own heading](https://feedlatch.pages.dev/report?case=count&src=workflow). The example uses fictional data. To evaluate your own files, select the original stock export and count again. No records are transferred from n8n. The report editor is free for private evaluation. Business use is covered by the optional [Agency Kit](https://feedlatch.pages.dev/kit?src=workflow#license), $299 once per business for 1.x.
+
 ## Source and repeatable tests
 
 The source includes a JavaScript adaptation of the original MIT stocktake parser and reconciliation logic, an n8n Code node adapter, the graph builder and fictional CSV fixtures. This standalone version uses Node's built-in Buffer for text sizing and lowers the per-file caps to 1 MiB and 5,000 records. No packages are needed for the build and unit tests. Use Node.js 22 or newer in this folder.
