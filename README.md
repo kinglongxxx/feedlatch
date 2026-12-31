@@ -16,6 +16,18 @@ One lamp has 19 units on the books and 19 on the floor. East is short two and We
 
 The [counting worksheet](stocktake/fixtures/stocktake-counted.csv) and [system export](stocktake/fixtures/stocktake-expected.csv) contain fictional data. Keep your own data private. For one file per supplier with a single row per SKU, use the original comparison engine instead.
 
+[中文版库存与供应商对表](https://feedlatch.pages.dev/zh?src=github) · [边营业边盘点](https://feedlatch.pages.dev/zh-count?src=github)
+
+## Count while sales continue
+
+The shelf held 11 units at 11 am. Two left at 2:30 pm. The closing books show nine. Comparing the physical count directly with closing stock would suggest two extra units. The [interactive example](https://feedlatch.pages.dev/during-count?src=github) separates the movements before and after the count. Select **Matching totals** to see a case where the closing numbers agree but two earlier checks fail.
+
+The [single-item ES module](trading-window/NOTES.md) runs offline without dependencies. Use signed, time-stamped physical movements for the same unit, item and location. Review all flags before using the results. Always confirm source completeness and any absence of movements independently. This is a read-only review.
+
+```sh
+node --test trading-window/window.test.mjs
+```
+
 ## Reconcile a count with a coding agent
 
 The [reconcile-stocktake skill](skills/reconcile-stocktake/SKILL.md) includes a small Node.js 20+ runner, two synthetic input files and a scoped procedure for answering stock questions. Review the files and use the whole folder in a compatible agent. The script runs locally. Run it from a private folder with your two approved CSV or TSV files. Use file names only, without paths or links, and a new output folder name. Check your agent’s file and data-sharing settings before giving it real stock information.
