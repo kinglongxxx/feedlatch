@@ -1,0 +1,88 @@
+# FeedLatch
+
+**Check supplier CSVs before updating stock or prices.** A scheduled import can finish successfully even when the supplier sends an empty file, yesterday’s inventory or a misplaced decimal point. FeedLatch compares a full incoming snapshot against the last one you approved.
+
+[Try the browser demo](https://feedlatch.pages.dev/?src=github) · [See the code](engine.mjs) · [Download sample CSVs](fixtures)
+
+The ES module runs locally in a modern browser or Node.js. It has no package dependencies, never contacts a server and has no access to your shop. You decide what to do with the result.
+
+## Try it locally
+
+From the repository root, run these commands with Node.js 20+.
+
+```sh
+node examples/compare.mjs
+node --test engine.test.mjs
+```
+
+The [example](examples/compare.mjs) reads synthetic fixtures and verifies each expected result. The demo command succeeds when the checks behave as expected, including the deliberate holds.
+
+### What the sample catches
+
+The [approved snapshot](fixtures/baseline.csv) has ten SKUs. The [incoming file](fixtures/incoming.csv) has eight. Both parse correctly. Comparing them produces a **hold** with six issues.
+
+| Check | Before | Incoming |
+| --- | ---: | ---: |
+| Rows in snapshot | 10 | 8 |
+| LAMP-204 price | 49.00 | 4.90 |
+| DESK-110 stock | 12 | 0 |
+| TRAY-040 price | 32.00 | 40.00 |
+| CHAIR-510 | Present | Missing |
+| SHELF-611 | Present | Missing |
+
+Compare the same baseline with these other files to try each result.
+
+| Synthetic input | Status | What changed |
+| --- | --- | --- |
+| [approved-update.csv](fixtures/approved-update.csv) | clear | Ordinary stock and price changes |
+| [new-item.csv](fixtures/new-item.csv) | review | One new SKU |
+| [stale.csv](fixtures/stale.csv) | hold | New timestamps and row order, same mapped data |
+| [invalid-rows.csv](fixtures/invalid-rows.csv) | hold | Blank and negative quantities, zero price, duplicate and blank SKUs |
+| [header-only.csv](fixtures/header-only.csv) | hold | No data rows |
+
+## Use the module
+
+```js
+import { inspect, compare, issuesCSV } from './engine.mjs'
+
+const approved = 'SKU,Qty,Price\n001,24,12.00\n002,10,16.00'
+const proposed = 'SKU,Qty,Price\n001,0,12.00\n002,10,1.60'
+
+console.log(inspect(proposed)) // Headers, row count, delimiter and suggested mapping
+const result = compare(approved, proposed)
+console.log(result.status, result.totalIssues) // hold 2
+const report = issuesCSV(result)
+```
+
+For file inputs, check each file’s size first, then decode with `new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer())`. Keep the files in the browser. Display user-supplied values using `textContent`. If loading or comparison throws an error, stop the import and correct the input.
+
+## Map columns
+
+```js
+const result = compare(previousText, incomingText, {
+  previous: { sku: 'Variant SKU', qty: 'Inventory', price: 'Variant Price' },
+  incoming: { sku: 'Part ID', qty: 'On Hand', price: 'Unit Price' },
+  pricePct: 25,
+  dropPct: 20
+})
+```
+
+- `inspect(text)` returns `{ headers, rows, delimiter, mapping: { sku, qty, price } }`. A blank mapping means no unique match was found. Check the suggested columns before comparing. Both feeds should cover the same store, location, stock units and currency.
+- Omitted fields use detected names. Map distinct columns in each file. SKU and quantity are required. To skip prices explicitly, use `price: ''` in both mappings. Compare full snapshots. Partial updates can look like missing items.
+- UTF-8 CSV and TSV support a leading BOM, commas, semicolons or tabs, escaped double quotes and quoted multiline fields. Each file may contain up to 5 MiB, 50,000 data records and 512 columns. Empty files, malformed records and conflicting headers throw errors. Header-only files produce a hold when their columns are mapped.
+- Header names and SKUs may use up to 256 UTF-16 code units. SKUs match exactly, including case and leading zeros. Quantities use 1–18 integer digits. Prices must be positive with 1–18 integer digits and up to 8 optional digits after the decimal point. Omit whitespace, signs, currency symbols and grouping separators. Price comparisons use fixed-point arithmetic.
+- A price change of at least `pricePct` percent in either direction or a decrease in data rows of at least `dropPct` percent triggers a hold. Defaults are 25 and 20. Both accept up to four decimal places. A zero threshold flags any change in the corresponding direction.
+
+## Read the result
+
+- **hold** means investigate before importing. Other reasons include an empty snapshot, duplicate or invalid records, positive stock becoming zero, missing items and identical mapped values. A repeated feed may be legitimate. Verify its freshness. Record order and unselected fields such as timestamps do not affect that check.
+- **review** means new SKUs were found with no hold conditions. Confirm the new items.
+- **clear** means no configured rule fired. Files may still contain incorrect source data.
+
+The result includes `status`, `previousCount`, `incomingCount`, `matched`, `missing`, `added`, `zeroed`, `priceFlags`, `invalid`, `unchanged`, `totalIssues` and `issues`. Presence counts use distinct nonblank SKU strings. The invalid count includes every row with an error on either side, including the first appearance of a duplicated SKU. Comparisons skip invalid pairs. Resolve invalid rows and run again before relying on counts.
+
+Each issue has `severity`, `code`, `sku`, `field`, `before`, `after` and `detail`. The first 5,000 issues are retained, with holds first. Displayed invalid values longer than 256 UTF-16 code units are clipped. `totalIssues` covers the full input. `issuesCSV(result)` returns a UTF-8 BOM-prefixed string using CRLF, quoted fields, an apostrophe before formula-like spreadsheet values, and a notice if issues were omitted. Import the SKU column as text to preserve leading zeros in spreadsheet software.
+
+## License
+
+This repository is [MIT licensed](LICENSE). The maintainers separately sell a Python CLI and white-label reports. The JavaScript engine, fixtures and example here work independently of that product.
