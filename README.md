@@ -16,7 +16,9 @@ One lamp has 19 units on the books and 19 on the floor. East is short two and We
 
 The [counting worksheet](stocktake/fixtures/stocktake-counted.csv) and [system export](stocktake/fixtures/stocktake-expected.csv) contain fictional data. Keep your own data private. For one file per supplier with a single row per SKU, use the original comparison engine instead.
 
-[中文版库存与供应商对表](https://feedlatch.pages.dev/zh?src=github) · [边营业边盘点](https://feedlatch.pages.dev/zh-count?src=github)
+[中文版库存与供应商对表](https://feedlatch.pages.dev/zh?src=github) · [边营业边盘点](https://feedlatch.pages.dev/zh-count?src=github) · [用虚构数据试做中文客户报告](https://feedlatch.pages.dev/zh-report?src=github)
+
+[Follow the qsv example](stocktake/qsv.md) to see why four blank cells in a left join lead to two different follow-up actions.
 
 ## Count while sales continue
 
@@ -137,4 +139,4 @@ Each issue has `severity`, `code`, `sku`, `field`, `before`, `after` and `detail
 
 ## License
 
-This repository is [MIT licensed](LICENSE). The separate [Python kit for agencies](https://feedlatch.pages.dev/kit?src=github) adds batches, per-supplier policies, staged files and branded reports under a commercial license. The JavaScript engine, fixtures and examples here work independently of that product. The separate kit also includes [an offline report editor](https://feedlatch.pages.dev/report?src=github) for client delivery.
+This repository is [MIT licensed](LICENSE). The separate [kit for agencies](https://feedlatch.pages.dev/kit?src=github) adds batches, per-supplier policies, staged files and branded reports under a commercial license. The JavaScript engine, fixtures and examples here work independently of that product. The [offline report editor](https://feedlatch.pages.dev/report?src=github) runs in English or Chinese without Python. Only the optional batch commands require Python 3.9 or later.

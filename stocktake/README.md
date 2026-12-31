@@ -11,6 +11,8 @@ node stocktake/run.mjs > my-review.csv
 
 [Expected inventory](fixtures/stocktake-expected.csv) · [Physical count](fixtures/stocktake-counted.csv) · [Expected review output](fixtures/review.csv)
 
+[Reproduce the difference between an omitted row and a blank count with qsv](qsv.md).
+
 Supply two paths to check your own snapshots. Use a fresh output name, since shell redirection overwrites existing files. The first file needs SKU, Location and Expected columns. The second requires SKU, Location and Counted. Use UTF-8 CSV or TSV and whole nonnegative quantities. For a Shopify All states export, verify that the expected quantity is On hand (current). For custom mappings use the browser version. Keep location, units and time cutoffs consistent.
 
 ```sh
