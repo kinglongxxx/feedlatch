@@ -12,6 +12,10 @@ Save the **feedlatch-offline.html** release asset and open it in a current deskt
 
 Prefer a library? The ES module runs locally in a modern browser or Node.js. It has no package dependencies, never contacts a server and has no access to your shop. You decide what to do with the result.
 
+## Compare two merchant-fulfilled offer reports
+
+Two Amazon Inventory Report extracts each have five rows. Which SKU went from zero to seven, which disappeared and which price fell 90%? Try the [free local offer check](examples/offers/) with fictional TSVs. It checks both directions across zero and stops if an existing SKU changes its ASIN. No account connection or listing updates.
+
 ## Compare a physical count by location
 
 One lamp has 19 units on the books and 19 on the floor. East is short two and West has two extra. The [stocktake example](stocktake/) catches both differences, keeps an explicit zero separate from a missing scan and flags possible lost leading zeros. [Try the example in the browser](https://feedlatch.pages.dev/stocktake?demo=1&src=github) · [Watch the 24-second tour](https://feedlatch.pages.dev/demo?src=github).

@@ -2,3 +2,4 @@ stocktake/fixtures/review.csv -text -diff
 stocktake/pos/*.csv -text -diff
 stocktake/ranks/*.csv -text -diff
 stocktake/current/*.csv -text -diff
+examples/offers/*.tsv -text -diff
