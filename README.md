@@ -68,6 +68,27 @@ node /path/to/reconcile-stocktake/scripts/run.mjs --demo --out example-review
 
 Open `example-review/summary.json` for warehouse totals and `example-review/recount.csv` for source record numbers. Exit 2 means the example has exceptions. The tool refuses to overwrite an existing output directory. Ask the agent to explain which differences need a recount and which would need a transfer record to resolve.
 
+### Can an agent use the saved report after a retry?
+
+A first count shows 12 against 15 expected. An operator corrects the count to 15 and reruns the same command with the same output folder. The runner exits 3 because the folder exists. Both old files are still readable. An agent that opens the old summary will report a shortage of three from the previous observation.
+
+| Run with fictional SKU W12 | Exit | Files the reviewer can use |
+| --- | --- | --- |
+| First count 12, fresh folder | 2 | One shortage of three |
+| Corrected count 15, same folder | 3 | None from this attempt. Both files belong to the first run |
+| Corrected count 15, fresh folder | 0 | One matching pair, no exceptions |
+| Two lines for W12 at North, fresh folder | 3 | Duplicate diagnostics only. Comparison totals are null |
+| Quantity header missing, fresh folder | 3 | No report directory |
+| Blank quantity, fresh folder | 2 | One unfinished count, zero confirmed short units |
+
+Give each attempt its own unused output name. Before citing a number, verify the exit code and the summary for **that attempt**. A stopped run never authorizes a quantity conclusion. Use a fresh folder for any corrected input and keep the original evidence. An operator still needs to confirm scope, timing and the reason for the correction.
+
+Run the [three handoff tests](tests/stocktake-handoff.test.mjs) with Node.js 20+ from the repository root. They use six local calls with synthetic records. No agent, model, credentials or installed packages are required.
+
+```sh
+node --test tests/stocktake-handoff.test.mjs
+```
+
 ## Choose a manual n8n workflow
 
 **For a physical count**, [download the stocktake JSON](stocktake-flow/reconcile-stocktake-by-location.json) or [read the worked example](stocktake-flow/reconcile-stocktake-by-location.md). The workflow matches each SKU at each location, keeps uncounted rows separate from zero and produces a recount worksheet and a JSON summary. Both input snapshots are fictional. It uses no credentials or store connections.
