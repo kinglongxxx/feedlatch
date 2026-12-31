@@ -1,5 +1,7 @@
 # Physical inventory review for n8n
 
+**Using an earlier copy from a template library?** Get the [updated workflow and mapping checks](https://github.com/kinglongxxx/feedlatch/releases/tag/stocktake-v1.0.1). Prior versions can accept a proposed stock value in place of the current balance. Check your six mappings before relying on any earlier results. The [one-row example](../stocktake/current/) shows how ten available and ten counted can conceal a two-unit shortage.
+
 The standalone workflow is [reconcile-stocktake-by-location.json](reconcile-stocktake-by-location.json). See [instructions and the worked example](reconcile-stocktake-by-location.md) and [the MIT notice](reconcile-stocktake-by-location.LICENSE).
 
 ## Which rows need a recount?
