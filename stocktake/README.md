@@ -26,4 +26,6 @@ node stocktake/run.mjs books.csv floor.csv > count-01-review.csv
 - The CSV is a review worksheet. It has no import quantities. Confirm current stock, intervening movements and the source files before making any adjustment. Text identifiers in the worksheet have a protective apostrophe. Keep reports private.
 - The TypeScript module exports `readSheet`, `inspectFile`, `mappingError`, `reconcile` and `reviewCSV`. It keeps location totals as big integers. Use an explicit string conversion before serializing them as JSON.
 
+[Check what a filtered table actually exports](pos/). A browser experiment uses synthetic rows to show how a seven-record inventory summary can become two rows, or keep seven rows while dropping the location column.
+
 [MIT license](LICENSE). All examples use fictional data.

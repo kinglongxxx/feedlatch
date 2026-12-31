@@ -1,1 +1,2 @@
 stocktake/fixtures/review.csv -text -diff
+stocktake/pos/*.csv -text -diff

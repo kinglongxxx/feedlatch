@@ -1,0 +1,8 @@
+﻿"Item Name",Barcode,Category,Quantity,"Low Sell Qty","Reorder Level","Stock Location","Wholesale Price","Retail Price",Subtotal
+"Case of 12",000874,Case,2,24,1,East,$36.00,$60.00,$72.00
+"Case of 12",000874,Case,1,12,1,West,$36.00,$60.00,$36.00
+Lamp,LAMP-204,Fixture,12,12,4,East,$18.50,$49.00,$222.00
+Lamp,LAMP-204,Fixture,7,7,4,West,$18.50,$49.00,$129.50
+Tray,TRAY-040,Kitchen,6,6,1,West,$8.00,$16.00,$48.00
+Hook,HOOK-007,Accessories,20,20,8,East,$1.25,$4.50,$25.00
+Bowl,BOWL-026,Kitchen,8,8,2,West,,$9.00,

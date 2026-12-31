@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self';style-src 'self' 'unsafe-inline';connect-src 'none';base-uri 'none';object-src 'none'">
+<title>Stocktake · CSV export behavior</title>
+<link rel="stylesheet" href="node_modules/bootstrap/dist/css/bootstrap.min.css">
+<link rel="stylesheet" href="node_modules/bootstrap-table/dist/bootstrap-table.min.css">
+<div class="container-fluid">
+<h2>Inventory summary · Synthetic export check</h2>
+<p>Isolated table test with synthetic rows. No live shop, customer, database or credentials.</p>
+<label>Data <select id="example">
+<option value="books">Seven stock rows</option>
+<option value="hidden">Stock Location hidden</option>
+<option value="search">Search restricted to Lamp</option>
+<option value="edge">Null and signed values</option>
+</select></label>
+<button id="emit" type="button" class="btn btn-primary">Export local CSV</button>
+<output id="result">Choose an example.</output>
+<table id="table"></table>
+</div>
+<script src="node_modules/jquery/dist/jquery.min.js"></script>
+<script src="node_modules/bootstrap/dist/js/bootstrap.min.js"></script>
+<script src="node_modules/bootstrap-table/dist/bootstrap-table.min.js"></script>
+<script src="node_modules/bootstrap-table/dist/extensions/export/bootstrap-table-export.min.js"></script>
+<script src="node_modules/file-saver/dist/FileSaver.min.js"></script>
+<script src="node_modules/tableexport.jquery.plugin/tableExport.min.js"></script>
+<script src="example.js"></script>
+</html>

@@ -1,0 +1,5 @@
+﻿"Item Name",Barcode,Category,Quantity,"Low Sell Qty","Reorder Level","Stock Location","Wholesale Price","Retail Price",Subtotal
+"Blank barcode",'-,Test,1,1,1,East,$1.00,$2.00,$1.00
+"Negative stock",000010,Test,'-2,'-2,1,West,$1.00,$2.00,'-$2.00
+"Decimal quantity",000011,Test,2.50,2.50,1,East,$2.00,$3.00,$5.00
+"Long code",12345678901234567890,Test,5,5,1,West,$1.00,$2.00,$5.00
