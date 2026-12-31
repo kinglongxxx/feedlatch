@@ -10,13 +10,19 @@ Save the **feedlatch-offline.html** release asset and open it in a current deskt
 
 Prefer a library? The ES module runs locally in a modern browser or Node.js. It has no package dependencies, never contacts a server and has no access to your shop. You decide what to do with the result.
 
+## Try a manual n8n workflow
+
+[Download the n8n JSON](https://github.com/kinglongxxx/feedlatch/releases/download/n8n-v1.0.0/feedlatch-supplier-check.json) · [Instructions and tested versions](n8n/)
+
+Import the template in a private test instance. The built-in snapshots produce an inspection report and an issues CSV. Change the scenario to `corrected` to see the clear branch. A successful execution can still return a hold. Check the report before passing data to any importer. The template is inactive by default and has no credentials, schedule or remote calls.
+
 ## Try it locally
 
 From the repository root, run these commands with Node.js 20+.
 
 ```sh
 node examples/compare.mjs
-node --test engine.test.mjs
+node --test engine.test.mjs portable/portable.test.mjs n8n/workflow.test.mjs
 ```
 
 The [example](examples/compare.mjs) reads synthetic fixtures and verifies each expected result. The demo command succeeds when the checks behave as expected, including the deliberate holds.

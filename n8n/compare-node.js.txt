@@ -1,0 +1,31 @@
+const input = $input.all()
+if (input.length !== 1) throw new Error('Supply exactly one pair of CSV snapshots.')
+const config = input[0].json
+const scenario = config.scenario
+if (scenario !== 'files' && !Object.prototype.hasOwnProperty.call(examples, scenario)) {
+  throw new Error('Choose files, corrected, repeated, new, invalid or empty.')
+}
+const candidate = scenario === 'files' ? config.incomingCsv : examples[scenario]
+const mapping = { sku: config.skuColumn, qty: config.quantityColumn, price: config.priceColumn }
+if (!mapping.sku || !mapping.qty || typeof mapping.price !== 'string') {
+  throw new Error('Set SKU and quantity column names. A blank price column skips prices.')
+}
+if (typeof config.approvedCsv !== 'string' || typeof candidate !== 'string') {
+  throw new Error('Both snapshots must be plain CSV strings.')
+}
+const policy = { pricePct: config.pricePct, dropPct: config.dropPct, previous: mapping, incoming: mapping }
+const report = compare(config.approvedCsv, candidate, policy)
+const { issues, ...summary } = report
+const document = {
+  ...summary, scenario, pricePct: config.pricePct, dropPct: config.dropPct,
+  priceChecked: Boolean(mapping.price), omittedIssues: report.totalIssues - issues.length,
+  issues,
+}
+const encode = text => Buffer.from(text, 'utf8').toString('base64')
+return [{
+  json: {
+    ...summary, scenario,
+    reportBase64: encode(JSON.stringify(document, null, 2) + '\n'),
+    issuesBase64: encode(issuesCSV(report)),
+  },
+}]

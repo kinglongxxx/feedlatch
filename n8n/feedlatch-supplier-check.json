@@ -1,0 +1,286 @@
+{
+  "name": "FeedLatch · Check supplier inventory and price CSVs before import",
+  "active": false,
+  "nodes": [
+    {
+      "id": "329de9d1-1d98-4903-ab81-383f1529acbb",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "704580d6-b89a-4f48-aa24-c936b91ad62e",
+      "name": "Choose CSV snapshots",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        230,
+        0
+      ],
+      "parameters": {
+        "mode": "manual",
+        "assignments": {
+          "assignments": [
+            {
+              "id": "5c25d9f2-43d0-4df8-a2ab-45097a1e2c0e",
+              "name": "scenario",
+              "value": "files",
+              "type": "string"
+            },
+            {
+              "id": "3c73f7fb-4176-4344-adc8-e08df04e1a36",
+              "name": "approvedCsv",
+              "value": "SKU,Qty,Price\nLAMP-204,38,49.00\nDESK-110,12,249.00\nTRAY-040,64,32.00\nHOOK-007,128,6.50\nBOWL-026,30,18.00\nVASE-102,23,39.00\nRUG-308,8,129.00\n00124,72,8.00\nCHAIR-510,15,149.00\nSHELF-611,22,89.00\n",
+              "type": "string"
+            },
+            {
+              "id": "00c3c6f9-eb8e-4ca5-af89-ff3365084a68",
+              "name": "incomingCsv",
+              "value": "SKU,Qty,Price\nLAMP-204,36,4.90\nDESK-110,0,249.00\nTRAY-040,62,40.00\nHOOK-007,122,6.50\nBOWL-026,30,18.00\nVASE-102,25,39.00\nRUG-308,7,129.00\n00124,64,8.00\n",
+              "type": "string"
+            },
+            {
+              "id": "bff010eb-4eee-47ec-af37-b358c8665f38",
+              "name": "pricePct",
+              "value": 25,
+              "type": "number"
+            },
+            {
+              "id": "a3f2c922-811b-4db7-a9f4-a40018fbc837",
+              "name": "dropPct",
+              "value": 20,
+              "type": "number"
+            },
+            {
+              "id": "62671036-3a41-4a37-ac22-138a262443f1",
+              "name": "skuColumn",
+              "value": "SKU",
+              "type": "string"
+            },
+            {
+              "id": "2d1099c0-e6ba-44ae-a8e3-a413f5b5be37",
+              "name": "quantityColumn",
+              "value": "Qty",
+              "type": "string"
+            },
+            {
+              "id": "e1db40eb-8a5a-4c58-a071-7c63b5c2b8aa",
+              "name": "priceColumn",
+              "value": "Price",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "notesInFlow": true,
+      "notes": "Try files, corrected, repeated, new, invalid or empty."
+    },
+    {
+      "id": "63608546-fb0a-4e64-a28a-2df0e4c3a8aa",
+      "name": "Compare supplier data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        460,
+        0
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "language": "javaScript",
+        "jsCode": "// FeedLatch supplier snapshot check · MIT · Copyright (c) 2026 FeedLatch contributors\n\n// The files scenario reads two UTF-8 CSV strings from the preceding Edit Fields node.\n\n// FeedLatch browser engine | SPDX-License-Identifier: MIT\n// Input is decoded UTF-8. No DOM, network, filesystem or storage access.\nconst MAX_BYTES = 5 * 1024 * 1024\nconst MAX_ROWS = 50000\nconst MAX_COLUMNS = 512\nconst MAX_ISSUES = 5000\nconst aliases = {\n  sku: ['sku', 'variantsku', 'productsku', 'itemsku', 'suppliersku', 'stockkeepingunit',\n    'itemnumber', 'itemno', 'itemcode', 'partnumber', 'productcode', '货号', '商品编码'],\n  qty: ['qty', 'quantity', 'stock', 'stockqty', 'stockquantity', 'inventory',\n    'inventoryqty', 'inventoryquantity', 'variantinventoryqty', 'variantinventoryquantity',\n    'instockqty', 'stocklevel', 'available', 'availableqty', 'availablequantity', 'quantityavailable',\n    'qtyavailable', 'quantityonhand', 'onhand', 'onhandqty', 'qtyonhand', '库存', '数量', '库存数量'],\n  price: ['price', 'priceusd', 'unitprice', 'unitpriceusd', 'variantprice', 'retailprice',\n    'sellingprice', 'saleprice', 'listprice', 'cost', 'unitcost', '价格', '单价']\n}\n\nfunction fail(message) { throw new Error(message) }\nfunction headerKey(name) { return name.normalize('NFKC').toLowerCase().trim() }\nfunction aliasKey(name) { return headerKey(name).replace(/[\\s._()/\\-]+/g, '') }\n\nfunction delimiterFor(text) {\n  let quoted = false\n  const separators = new Set()\n  for (let i = 0; i < text.length; i++) {\n    const ch = text[i]\n    if (ch === '\"') quoted = !quoted\n    else if (!quoted) {\n      if (ch === '\\n' || ch === '\\r') break\n      if (ch === '\\t' || ch === ',' || ch === ';') separators.add(ch)\n    }\n  }\n  if (quoted) fail('Unclosed quote in the header row.')\n  if (separators.size > 1) fail('Mixed delimiters in header. Quote any commas, tabs or semicolons inside names.')\n  if (!separators.size) fail('Expected a header with at least two columns separated by commas, tabs or semicolons.')\n  return [...separators][0]\n}\n\n// Bound transient memory when an entire file consists of escaped quotes.\nfunction unescapeQuotes(value) {\n  if (value.length < 16384) return value.replace(/\"\"/g, '\"')\n  const parts = []\n  const buffer = new Uint16Array(8192)\n  let length = 0\n  for (let i = 0; i < value.length; i++) {\n    buffer[length++] = value.charCodeAt(i)\n    if (value[i] === '\"') i++\n    if (length === buffer.length) {\n      parts.push(String.fromCharCode(...buffer))\n      length = 0\n    }\n  }\n  parts.push(String.fromCharCode(...buffer.subarray(0, length)))\n  return parts.join('')\n}\n\n// Stream records into the consumer. Only one unprojected record is kept in memory.\nfunction parse(text, onHeader, onRow) {\n  if (typeof text !== 'string') fail('Expected a UTF-8 text string.')\n  if (text.length > MAX_BYTES || new TextEncoder().encode(text).length > MAX_BYTES) fail('Each file must be 5 MiB or smaller.')\n  if (/[\\u0000-\\u0008\\u000b\\u000c\\u000e-\\u001f\\u007f\\ufffd\\ud800-\\udfff]/u.test(text)) {\n    fail('Invalid text or encoding. Export a UTF-8 CSV or TSV and try again.')\n  }\n  text = text.replace(/^\\uFEFF/, '').replace(/^[\\r\\n]+/, '')\n  if (!text.trim()) fail('Empty file. Include a header row and data.')\n  const delimiter = delimiterFor(text)\n  let headers, mapping, rows = 0, pos = 0\n  while (pos < text.length) {\n    if (text[pos] === '\\r' || text[pos] === '\\n') { pos++; continue }\n    const cells = []\n    const record = rows + (headers ? 2 : 1)\n    while (true) {\n      if (cells.length >= MAX_COLUMNS) fail('The limit is 512 columns per file.')\n      if (text[pos] === '\"') {\n        const start = ++pos\n        let escaped = false\n        while (true) {\n          const quote = text.indexOf('\"', pos)\n          if (quote < 0) fail('Unclosed quote in record ' + record + '.')\n          pos = quote + 1\n          if (text[pos] !== '\"') break\n          escaped = true\n          pos++\n        }\n        if (pos < text.length && ![delimiter, '\\r', '\\n'].includes(text[pos])) fail('Unexpected text after a quote in record ' + record + '.')\n        const raw = text.slice(start, pos - 1)\n        cells.push(escaped ? unescapeQuotes(raw) : raw)\n      } else {\n        const start = pos\n        while (pos < text.length && text[pos] !== delimiter && text[pos] !== '\\r' && text[pos] !== '\\n') {\n          if (text[pos] === '\"') fail('Unexpected quote in record ' + record + '.')\n          pos++\n        }\n        cells.push(text.slice(start, pos))\n      }\n      if (text[pos] !== delimiter) break\n      pos++\n    }\n    if (!headers) {\n      headers = cells.map(h => h.trim())\n      if (headers.some(h => !h)) fail('Header names cannot be blank.')\n      if (headers.some(h => h.length > 256 || /[\\u200b-\\u200f\\u202a-\\u202e\\u2060-\\u206f\\ufeff]/.test(h))) {\n        fail('Use header names of up to 256 characters without hidden formatting marks.')\n      }\n      if (new Set(headers.map(headerKey)).size !== headers.length) fail('Duplicate column names. Give each column a unique name.')\n      mapping = {}\n      const ambiguous = new Set()\n      for (const [field, names] of Object.entries(aliases)) {\n        const candidates = headers.filter(h => names.includes(aliasKey(h)))\n        if (candidates.length > 1) ambiguous.add(field)\n        mapping[field] = candidates.length === 1 ? candidates[0] : ''\n      }\n      onHeader?.(headers, mapping, ambiguous)\n    } else {\n      if (cells.length !== headers.length) fail('Record ' + record + ' has ' + cells.length + ' fields. Expected ' + headers.length + '.')\n      if (++rows > MAX_ROWS) fail('Each file may have up to 50,000 data rows.')\n      onRow?.(cells, record)\n    }\n  }\n  return { headers, rows, delimiter, mapping }\n}\n\nfunction inspect(text) { return parse(text) }\n\nfunction threshold(value, name, maximum) {\n  if (!['string', 'number'].includes(typeof value) || !/^\\d{1,6}(?:\\.\\d{1,4})?$/.test(String(value)) || Number(value) > maximum) {\n    fail(name + ' must be a percentage from 0 to ' + maximum + ' with up to four decimal places.')\n  }\n  return BigInt(Math.round(Number(value) * 10000))\n}\n\nfunction readFeed(text, side, selection, report) {\n  const values = new Map()\n  let columns, invalid = 0\n  const source = side === 'previous' ? 'Previous' : 'Incoming'\n  if (selection !== undefined && (!selection || typeof selection !== 'object' || Array.isArray(selection))) {\n    fail(source + ' column mapping must be an object.')\n  }\n  const { rows } = parse(text, (headers, auto, ambiguous) => {\n    columns = {}\n    for (const field of ['sku', 'qty', 'price']) {\n      const explicit = Object.prototype.hasOwnProperty.call(selection ?? {}, field)\n      if (!explicit && ambiguous.has(field)) fail(source + ' file has several possible ' + field + ' columns. Choose one explicitly.')\n      const name = explicit ? selection[field] : auto[field]\n      if (field === 'price' && name === '') { columns.price = -1; continue }\n      const index = headers.indexOf(name)\n      if (index < 0) fail(source + ' file needs a valid ' + field + ' column. Check the mapping.')\n      if (Object.values(columns).includes(index)) fail(source + ' file needs distinct columns for SKU, quantity and price.')\n      columns[field] = index\n    }\n  }, (cells, record) => {\n    const sku = cells[columns.sku]\n    const qty = cells[columns.qty]\n    const price = columns.price < 0 ? null : cells[columns.price]\n    let bad = false\n    function reject(code, field, value, reason) {\n      bad = true\n      report('hold', code, sku, field, side === 'previous' ? value : '', side === 'incoming' ? value : '',\n        source + ' record ' + record + '. ' + reason)\n    }\n    if (!sku.trim()) reject('blank_sku', 'sku', sku, 'SKU is blank.')\n    else if (sku.length > 256 || sku !== sku.trim() || /[\\t\\r\\n\\x7f-\\x9f\\u200b-\\u200f\\u202a-\\u202e\\u2060-\\u206f\\ufeff]/.test(sku)) {\n      reject('invalid_sku', 'sku', sku, 'Use a SKU of up to 256 characters without surrounding whitespace or hidden formatting.')\n    }\n    if (!/^\\d{1,18}$/.test(qty)) reject('invalid_qty', 'qty', qty, 'Use a non-negative whole number of up to 18 digits.')\n    if (price !== null && (!/^\\d{1,18}(?:\\.\\d{1,8})?$/.test(price) || /^0+(?:\\.0+)?$/.test(price))) {\n      reject('invalid_price', 'price', price, 'Use a positive decimal price without currency signs or group separators.')\n    }\n    if (sku.trim()) {\n      if (values.has(sku)) {\n        const first = values.get(sku)\n        if (!first.bad) invalid++\n        first.bad = true\n        reject('duplicate_sku', 'sku', sku, 'Duplicate SKU, first seen in record ' + first.record + '.')\n      } else {\n        values.set(sku, { qty, price, bad, record })\n      }\n    }\n    if (bad) invalid++\n  })\n  return { values, rows, invalid, prices: columns.price >= 0 }\n}\n\nfunction fixedPrice(text) {\n  const [whole, fraction = ''] = text.split('.')\n  return BigInt(whole + fraction.padEnd(8, '0'))\n}\n\nfunction compare(previousText, incomingText, options = {}) {\n  if (!options || typeof options !== 'object' || Array.isArray(options)) fail('Options must be an object.')\n  const priceLimit = threshold(options.pricePct === undefined ? 25 : options.pricePct, 'pricePct', 999999)\n  const dropLimit = threshold(options.dropPct === undefined ? 20 : options.dropPct, 'dropPct', 100)\n  let matched = 0, missing = 0, added = 0, zeroed = 0, priceFlags = 0, totalIssues = 0\n  const holds = [], reviews = []\n  function report(severity, code, sku, field, before, after, detail) {\n    totalIssues++\n    const list = severity === 'hold' ? holds : reviews\n    if (list.length < MAX_ISSUES) {\n      // Bound the size of malformed values shown in previews and downloads.\n      const display = text => text.length > 256 ? text.slice(0, 256).replace(/[\\ud800-\\udbff]$/, '') + '…' : text\n      list.push({ severity, code, sku: display(sku), field, before: display(before), after: display(after), detail })\n    }\n  }\n  const previous = readFeed(previousText, 'previous', options.previous, report)\n  const incoming = readFeed(incomingText, 'incoming', options.incoming, report)\n  if (previous.prices !== incoming.prices) fail('Map a price column in both files or skip price in both.')\n  const previousCount = previous.rows\n  const incomingCount = incoming.rows\n  const invalid = previous.invalid + incoming.invalid\n  let unchanged = previousCount > 0 && previousCount === incomingCount && !invalid\n  if (!previousCount || !incomingCount) {\n    report('hold', 'empty_feed', '', 'rows', String(previousCount), String(incomingCount), 'One or both files contain headers with no data rows.')\n  } else if (previousCount > incomingCount && BigInt(previousCount - incomingCount) * 1000000n >= BigInt(previousCount) * dropLimit) {\n    report('hold', 'row_drop', '', 'rows', String(previousCount), String(incomingCount), 'The row count fell by at least the configured threshold.')\n  }\n  for (const [sku, before] of previous.values) {\n    const after = incoming.values.get(sku)\n    if (!after) {\n      missing++\n      unchanged = false\n      report('hold', 'missing_sku', sku, 'sku', 'Present', 'Missing', 'This SKU is missing from the incoming file.')\n      continue\n    }\n    matched++\n    if (before.bad || after.bad) continue\n    const oldQty = BigInt(before.qty), newQty = BigInt(after.qty)\n    if (oldQty !== newQty) unchanged = false\n    if (oldQty > 0n && newQty === 0n) {\n      zeroed++\n      report('hold', 'zero_stock', sku, 'qty', before.qty, after.qty, 'Available stock would fall to zero.')\n    }\n    if (previous.prices) {\n      const oldPrice = fixedPrice(before.price), newPrice = fixedPrice(after.price)\n      const delta = oldPrice > newPrice ? oldPrice - newPrice : newPrice - oldPrice\n      if (delta) unchanged = false\n      if (delta && delta * 1000000n >= oldPrice * priceLimit) {\n        priceFlags++\n        report('hold', 'price_change', sku, 'price', before.price, after.price,\n          (newPrice > oldPrice ? 'Price increase' : 'Price decrease') + ' meets or exceeds the configured threshold.')\n      }\n    }\n  }\n  for (const sku of incoming.values.keys()) {\n    if (previous.values.has(sku)) continue\n    added++\n    unchanged = false\n    report('review', 'new_sku', sku, 'sku', 'Absent', 'Added', 'New SKU. Confirm the item belongs in this update.')\n  }\n  if (unchanged) report('hold', 'unchanged', '', 'feed', 'Previous', 'Same', 'All mapped values match. Check that the supplier sent a fresh export.')\n  const status = holds.length ? 'hold' : reviews.length ? 'review' : 'clear'\n  const issues = holds.concat(reviews).slice(0, MAX_ISSUES)\n  return { status, previousCount, incomingCount, matched, missing, added, zeroed, priceFlags, invalid, unchanged, issues, totalIssues }\n}\n\nfunction csvCell(value) {\n  let text = String(value ?? '')\n  if (/^[\\s\\p{Cf}]*[=+@\\-＝＋＠－]|^[\\t\\r\\n]/u.test(text)) text = \"'\" + text\n  return '\"' + text.replaceAll('\"', '\"\"') + '\"'\n}\n\nfunction issuesCSV(result) {\n  const keys = ['severity', 'code', 'sku', 'field', 'before', 'after', 'detail']\n  const rows = [keys, ...result.issues.map(issue => keys.map(k => issue[k]))]\n  if (result.totalIssues > result.issues.length) rows.push([result.status === 'review' ? 'review' : 'hold', 'truncated', '', '', '', '',\n    String(result.totalIssues - result.issues.length) + ' more issues omitted. Split the input into smaller matched batches for the full list.'])\n  return '\\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\\r\\n') + '\\r\\n'\n}\n\nconst examples = {\n  \"corrected\": \"SKU,Qty,Price\\nLAMP-204,36,49.00\\nDESK-110,11,249.00\\nTRAY-040,62,34.00\\nHOOK-007,122,6.50\\nBOWL-026,30,18.00\\nVASE-102,25,39.00\\nRUG-308,7,129.00\\n00124,64,8.00\\nCHAIR-510,11,149.00\\nSHELF-611,21,89.00\\n\",\n  \"repeated\": \"SKU,Qty,Price,Generated At\\n00124,72,8.00,2026-12-31T12:00:00Z\\nLAMP-204,38,49.00,2026-12-31T12:00:00Z\\nDESK-110,12,249.00,2026-12-31T12:00:00Z\\nTRAY-040,64,32.00,2026-12-31T12:00:00Z\\nHOOK-007,128,6.50,2026-12-31T12:00:00Z\\nBOWL-026,30,18.00,2026-12-31T12:00:00Z\\nVASE-102,23,39.00,2026-12-31T12:00:00Z\\nRUG-308,8,129.00,2026-12-31T12:00:00Z\\nCHAIR-510,15,149.00,2026-12-31T12:00:00Z\\nSHELF-611,22,89.00,2026-12-31T12:00:00Z\\n\",\n  \"new\": \"SKU,Qty,Price\\nLAMP-204,36,49.00\\nDESK-110,11,249.00\\nTRAY-040,62,34.00\\nHOOK-007,122,6.50\\nBOWL-026,30,18.00\\nVASE-102,25,39.00\\nRUG-308,7,129.00\\n00124,64,8.00\\nCHAIR-510,11,149.00\\nSHELF-611,21,89.00\\nCLOCK-012,4,36.00\\n\",\n  \"invalid\": \"SKU,Qty,Price\\nLAMP-204,36,49.00\\nDESK-110,,249.00\\nTRAY-040,62,34.00\\nHOOK-007,-2,6.50\\nBOWL-026,30,18.00\\nVASE-102,25,39.00\\nRUG-308,7,0\\n00124,64,8.00\\nCHAIR-510,11,149.00\\nSHELF-611,21,89.00\\n00124,2,8.00\\n,12,39.00\\n\",\n  \"empty\": \"SKU,Qty,Price\\n\"\n}\n\nconst input = $input.all()\nif (input.length !== 1) throw new Error('Supply exactly one pair of CSV snapshots.')\nconst config = input[0].json\nconst scenario = config.scenario\nif (scenario !== 'files' && !Object.prototype.hasOwnProperty.call(examples, scenario)) {\n  throw new Error('Choose files, corrected, repeated, new, invalid or empty.')\n}\nconst candidate = scenario === 'files' ? config.incomingCsv : examples[scenario]\nconst mapping = { sku: config.skuColumn, qty: config.quantityColumn, price: config.priceColumn }\nif (!mapping.sku || !mapping.qty || typeof mapping.price !== 'string') {\n  throw new Error('Set SKU and quantity column names. A blank price column skips prices.')\n}\nif (typeof config.approvedCsv !== 'string' || typeof candidate !== 'string') {\n  throw new Error('Both snapshots must be plain CSV strings.')\n}\nconst policy = { pricePct: config.pricePct, dropPct: config.dropPct, previous: mapping, incoming: mapping }\nconst report = compare(config.approvedCsv, candidate, policy)\nconst { issues, ...summary } = report\nconst document = {\n  ...summary, scenario, pricePct: config.pricePct, dropPct: config.dropPct,\n  priceChecked: Boolean(mapping.price), omittedIssues: report.totalIssues - issues.length,\n  issues,\n}\nconst encode = text => Buffer.from(text, 'utf8').toString('base64')\nreturn [{\n  json: {\n    ...summary, scenario,\n    reportBase64: encode(JSON.stringify(document, null, 2) + '\\n'),\n    issuesBase64: encode(issuesCSV(report)),\n  },\n}]\n"
+      }
+    },
+    {
+      "id": "419c3c98-42ab-4b26-ab99-d2cfa0fad9cf",
+      "name": "All checks clear?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        690,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "a068a060-cb8b-4085-a1ee-c3da2b8dda38",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "clear",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "b6e05f04-bc07-44b5-a843-96c59ad55176",
+      "name": "Clear report JSON",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        -180
+      ],
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "reportBase64",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "feedlatch-clear.json",
+          "mimeType": "application/json"
+        }
+      }
+    },
+    {
+      "id": "efd97913-b76d-4277-ad17-795777001c0e",
+      "name": "Inspection report JSON",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        40
+      ],
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "reportBase64",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "feedlatch-inspection.json",
+          "mimeType": "application/json"
+        }
+      }
+    },
+    {
+      "id": "0eceeb04-71e6-4088-a706-00cbf3edb880",
+      "name": "Issues CSV",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "position": [
+        960,
+        240
+      ],
+      "parameters": {
+        "operation": "toBinary",
+        "sourceProperty": "issuesBase64",
+        "binaryPropertyName": "data",
+        "options": {
+          "fileName": "feedlatch-issues.csv",
+          "mimeType": "text/csv"
+        }
+      }
+    },
+    {
+      "id": "bbb58a0f-e7a0-4ac7-afb0-ca5231c4be9f",
+      "name": "How to try the sample",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -70,
+        -315
+      ],
+      "parameters": {
+        "width": 660,
+        "height": 224,
+        "color": 5,
+        "content": "## Check a supplier feed before importing\nClick **Execute workflow**. The built-in example falls from 10 rows to 8. Expect **6 issues** and a hold.\n\nIn **Choose CSV snapshots**, change **scenario** to **corrected** and execute again to see the clear path. Use **files** to compare the two CSV text fields. Use synthetic data while testing."
+      }
+    },
+    {
+      "id": "9133081e-4237-430b-a9ee-8d4c0f94ae39",
+      "name": "Download the outputs",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1200,
+        -180
+      ],
+      "parameters": {
+        "width": 405,
+        "height": 380,
+        "color": 4,
+        "content": "## Read the result\nOpen an executed output node, then use **Binary** and download **data**.\n\n**True** produces a clear JSON report.\n\n**False** produces an inspection JSON report and an issues CSV. Check the report for hold or review.\n\nA successful run can still mean **hold**. The workflow never changes inventory or contacts a store. n8n may retain execution data."
+      }
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Choose CSV snapshots",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose CSV snapshots": {
+      "main": [
+        [
+          {
+            "node": "Compare supplier data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compare supplier data": {
+      "main": [
+        [
+          {
+            "node": "All checks clear?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "All checks clear?": {
+      "main": [
+        [
+          {
+            "node": "Clear report JSON",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Inspection report JSON",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Issues CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": false,
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none"
+  }
+}
