@@ -22,6 +22,20 @@ The [counting worksheet](stocktake/fixtures/stocktake-counted.csv) and [system e
 
 [中文版库存与供应商对表](https://feedlatch.pages.dev/zh?src=github) · [边营业边盘点](https://feedlatch.pages.dev/zh-count?src=github) · [用虚构数据试做中文客户报告](https://feedlatch.pages.dev/zh-report?src=github)
 
+### Which findings belong on a second count?
+
+The two files above give **ten findings**. How many lines should go onto a blind recount?
+
+| Recipient | What to send |
+| --- | --- |
+| East counter | `LAMP-204` and `DESK-110`, with blank spaces for quantity and time |
+| West counter | `LAMP-204`, again with no expected quantity |
+| Supervisor | Four unconfirmed counts and three rows with no matching book entry |
+
+Keep the seven unresolved rows for investigation. For example, check the label on `124` before assuming it belongs to `00124`. Record the sheet number, handout time, return time and reviewer. Recall the old sheets before issuing a revised list. You can make both lists by hand from the [sample review](stocktake/fixtures/review.csv). Never hand the private review file to a blind counter.
+
+The separate commercial report tool has a [free private trial with these two sheets](https://feedlatch.pages.dev/desk#recount). The [Chinese exercise](https://feedlatch.pages.dev/zh-desk#recount) uses a shorter seven-finding example.
+
 [Follow the qsv example](stocktake/qsv.md) to see why four blank cells in a left join lead to two different follow-up actions.
 
 [Reproduce a two-site recount in SQLite](stocktake/ranks/) to see why eight top-20 lists turn into 142 tasks and how a tie rule changes the number of sheets.
