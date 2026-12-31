@@ -170,8 +170,7 @@ const alias = (id: string) => fold(id).replace(/[0-9]+/g, digits => digits.repla
 const byText = (a: string,b: string) => a < b ? -1 : a > b ? 1 : 0
 
 export function reconcile(expected: Sheet, counted: Sheet): Report {
-  if (expected === counted || (expected.name === counted.name && expected.text === counted.text &&
-      fields.every(field => expected.mapping[field] === counted.mapping[field]))) {
+  if (expected === counted || (expected.name === counted.name && expected.text === counted.text)) {
     throw new Error('Choose separate files for expected stock and the physical count.')
   }
   const entries = new Map<string,Entry>()

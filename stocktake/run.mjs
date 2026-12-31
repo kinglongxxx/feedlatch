@@ -13,6 +13,10 @@ if (args.length !== 0 && args.length !== 2) {
       if (!info.isFile() || info.size > maxBytes) throw new Error('Use regular files up to 5 MiB.')
       return readSheet(await readFile(file), side, side+'.csv')
     }
+    if (args.length === 2) {
+      const [a,b]=await Promise.all(args.map(f=>stat(f,{bigint:true})))
+      if(a.dev===b.dev && a.ino===b.ino)throw new Error('Choose separate files for expected stock and the physical count.')
+    }
     const result = reconcile(await read('expected',args[0]),await read('counted',args[1]))
     const status = !result.compared ? 'Stopped' : result.exceptions.length ? 'Review' : 'Agrees'
     console.error(status, result.exceptions.length, 'exception rows')

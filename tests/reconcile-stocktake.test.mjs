@@ -101,3 +101,11 @@ test('input links are refused before creating a report',async t=>{
  assert.equal(r.status,3);assert.match(r.stderr,/unlinked/);assert.equal(existsSync(f('out')),false)
  assert.equal(readFileSync(f('floor.csv'),'utf8'),actual)
 })
+
+test('selecting different columns in one physical file never establishes an independent count',t=>{
+ const {run,f}=setup(t)
+ writeFileSync(f('joint.csv'),'SKU,Location,Expected,Counted\n001,Front,2,2\n')
+ const r=run('--expected','joint.csv','--counted','joint.csv','--out','out')
+ assert.equal(r.status,3);assert.match(r.stderr,/separate files/)
+ assert.equal(existsSync(f('out')),false)
+})

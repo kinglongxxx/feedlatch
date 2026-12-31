@@ -187,3 +187,13 @@ test('5 MiB, 256 columns and 50,000 records are enforced, all 50,000 exceptions 
   assert.equal(csv.split('\r\n').length,50002)
   assert.ok(csv.includes('SKU49999'))
 })
+
+test('a single sheet with both quantity columns is not an independent stocktake',()=>{
+  const text='SKU,Location,Expected,Counted\nA,North,2,2'
+  const a=inspectFile(text,'expected','same.csv')
+  const b=inspectFile(text,'counted','same.csv')
+  assert.notEqual(a.mapping.qty,b.mapping.qty)
+  assert.throws(()=>reconcile(a,b),/separate files/)
+  const c=inspectFile(text.replace('2,2','2,1'),'counted','same.csv')
+  assert.equal(reconcile(a,c).totals.short,1)
+})

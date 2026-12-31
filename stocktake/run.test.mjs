@@ -22,6 +22,9 @@ test('real files, reordering and whitespace failures',()=>{
   assert.equal(run(a,b).status,2)
   writeFileSync(b,'SKU,Location,Counted\n008,East\n')
   assert.equal(run(a,b).status,3)
+  writeFileSync(a,'SKU,Location,Expected,Counted\n008,West,2,2\n')
+  assert.equal(run(a,a).status,3)
+  assert.match(run(a,a).stderr.toString(),/separate files/)
   assert.equal(run(a).status,3)
   assert.equal(run(a,dir).status,3)
  }finally{rmSync(dir,{recursive:true,force:true})}
