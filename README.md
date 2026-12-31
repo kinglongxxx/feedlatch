@@ -2,9 +2,13 @@
 
 **Check supplier CSVs before updating stock or prices.** A scheduled import can finish successfully even when the supplier sends an empty file, yesterday’s inventory or a misplaced decimal point. FeedLatch compares a full incoming snapshot against the last one you approved.
 
-[Try the browser demo](https://feedlatch.pages.dev/?src=github) · [See the code](engine.mjs) · [Download sample CSVs](fixtures)
+[Run the six-issue demo](https://feedlatch.pages.dev/check?demo=1&src=github) · [Download the offline checker](https://github.com/kinglongxxx/feedlatch/releases/latest/download/feedlatch-offline.html) · [Sample CSVs](fixtures)
 
-The ES module runs locally in a modern browser or Node.js. It has no package dependencies, never contacts a server and has no access to your shop. You decide what to do with the result.
+## Check files without installing anything
+
+Save the **feedlatch-offline.html** release asset and open it in a current desktop browser. Choose **Risky sample** to see a 49.00 lamp drop to 4.90. Switch to **Corrected sample** for the clean file, or **Repeated feed** to see why new timestamps alone are inconclusive. Use **My files** for a pair of full snapshots. The [single-file edition](portable/) has no tracking, server or runtime dependency.
+
+Prefer a library? The ES module runs locally in a modern browser or Node.js. It has no package dependencies, never contacts a server and has no access to your shop. You decide what to do with the result.
 
 ## Try it locally
 
@@ -85,4 +89,4 @@ Each issue has `severity`, `code`, `sku`, `field`, `before`, `after` and `detail
 
 ## License
 
-This repository is [MIT licensed](LICENSE). The maintainers separately sell a Python CLI and white-label reports. The JavaScript engine, fixtures and example here work independently of that product.
+This repository is [MIT licensed](LICENSE). The separate [Python kit for agencies](https://feedlatch.pages.dev/kit?src=github) adds batches, per-supplier policies, staged files and branded reports under a commercial license. The JavaScript engine, fixtures and example here work independently of that product.

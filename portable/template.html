@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@@SRI_SCRIPT@@'; style-src 'sha256-@@SRI_STYLE@@'; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FeedLatch Offline · Supplier CSV checker</title>
+  <style>@@STYLE@@</style>
+</head>
+<body>
+  <header class="mast">
+    <div class="wrap bar">
+      <div class="word">
+        <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+          <rect x="1" y="1" width="34" height="34" rx="9" fill="#1655db"/>
+          <path d="M10 26V10H25M10 18H20" fill="none" stroke="#fff" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="m19 24 3 3 6-7" fill="none" stroke="#a9f5d6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        FeedLatch
+      </div>
+      <span class="local">
+        <svg viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true">
+          <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
+        </svg>
+        Offline edition
+      </span>
+    </div>
+  </header>
+  <main class="wrap">
+    <h1>Supplier CSV checker</h1>
+    <p class="intro">Catch missing items, sudden price changes and stock falling to zero before an import.</p>
+    <noscript><p class="alert">Open this file in a modern browser with JavaScript enabled. The checker works offline.</p></noscript>
+    <div id="startup" class="alert">Starting the offline checker. If this message stays visible, open the original HTML file in a current desktop browser.</div>
+    <div id="app" hidden>
+      <div class="modes" role="group" aria-label="Choose files or a built-in example">
+        <button id="mode-own" type="button" aria-pressed="true">My files</button>
+        <button id="mode-risk" type="button" aria-pressed="false">Risky sample</button>
+        <button id="mode-pass" type="button" aria-pressed="false">Corrected sample</button>
+        <button id="mode-repeat" type="button" aria-pressed="false">Repeated feed</button>
+      </div>
+      <section id="workspace" aria-label="Compare local files">
+        <div class="files">
+          <section aria-labelledby="label-previous">
+            <h2 id="label-previous">Last approved file</h2>
+            <label class="picker" id="drop-previous">
+              <input id="previous" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" aria-label="Last approved file">
+              <svg width="29" height="32" viewBox="0 0 29 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 28V4a2 2 0 0 1 2-2h10l9 9v17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2ZM16 2v9h9M9 17h11M9 22h11M14 17v5"/>
+              </svg>
+              <span><bdi id="name-previous">Choose approved file</bdi><small id="meta-previous">or drop a CSV or TSV here</small></span>
+            </label>
+            <div class="map" id="map-previous" hidden></div>
+          </section>
+          <section aria-labelledby="label-incoming">
+            <h2 id="label-incoming">Incoming file</h2>
+            <label class="picker" id="drop-incoming">
+              <input id="incoming" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" aria-label="Incoming file">
+              <svg width="29" height="32" viewBox="0 0 29 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 28V4a2 2 0 0 1 2-2h10l9 9v17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2ZM16 2v9h9M9 17h11M9 22h11M14 17v5"/>
+              </svg>
+              <span><bdi id="name-incoming">Choose incoming file</bdi><small id="meta-incoming">or drop a CSV or TSV here</small></span>
+            </label>
+            <div class="map" id="map-incoming" hidden></div>
+          </section>
+        </div>
+        <p class="muted note">Use full UTF-8 snapshots for one location. Each file can contain up to 5 MiB and 50,000 rows.</p>
+        <p id="mapping-note" class="note" hidden>Confirm each suggested column. Match units and currency. For a stock-only check, choose “Skip price” on both sides.</p>
+        <details id="settings">
+          <summary>Thresholds <span id="settings-text" class="muted"></span></summary>
+          <div class="settings">
+            <label>Price change (%)<input type="number" inputmode="decimal" id="price" value="25" min="0" max="999999" step="0.0001" autocomplete="off"></label>
+            <label>Row count drop (%)<input type="number" inputmode="decimal" id="drop" value="20" min="0" max="100" step="0.0001" autocomplete="off"></label>
+            <p class="muted">Changes at the threshold count. Missing SKUs, repeated data and positive stock becoming zero always trigger a hold.</p>
+          </div>
+        </details>
+        <div class="actions">
+          <p>Files stay in this tab. The checker never updates a store.</p>
+          <button type="button" class="plain" id="reset">Reset</button>
+          <button type="button" class="primary" id="run" disabled>Compare files</button>
+        </div>
+      </section>
+      <div id="sample" hidden>
+        <div><h2 id="sample-name"></h2><p id="sample-note" class="muted"></p></div>
+        <button type="button" class="secondary" id="own">Check my files</button>
+      </div>
+      <div id="error" class="alert" role="alert" hidden></div>
+      <span class="sr" id="announcement" role="status"></span>
+      <section id="report" hidden tabindex="-1" aria-labelledby="result">
+        <header id="banner">
+          <div><h2 id="result"></h2><p id="advice"></p></div>
+          <button type="button" class="secondary" id="export">Export issues CSV</button>
+        </header>
+        <dl id="metrics"></dl>
+        <div id="issues" hidden>
+          <div class="heading"><h2 id="count"></h2><span id="matches" class="muted"></span></div>
+          <p id="cap" class="alert" hidden></p>
+          <table aria-label="Import issues">
+            <thead><tr><th scope="col">Issue</th><th scope="col">SKU</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Details</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <div id="pages" hidden>
+            <button type="button" class="secondary" id="back">Previous</button>
+            <span id="page" aria-live="polite"></span>
+            <button type="button" class="secondary" id="next">Next</button>
+          </div>
+          <p class="muted note">Exported reports contain item data. Import the SKU column as text to preserve leading zeros in spreadsheet apps.</p>
+        </div>
+      </section>
+      <details class="help">
+        <summary>What the check covers</summary>
+        <ul>
+          <li>CSV and TSV files can use commas, semicolons or tabs. Include one header row with unique names. Use one row per SKU.</li>
+          <li>SKUs match exactly, including case and leading zeros. Quantities must be non-negative integers. Prices must be positive decimals with a point. Remove currency signs, padding and group separators.</li>
+          <li>Price differences are measured against the approved price in either direction. A change from 32 to 40 reaches the default 25% threshold.</li>
+          <li>Invalid pairs are excluded from value comparisons. Resolve invalid records before relying on other counts. A missing SKU may be expected if you supplied a partial update.</li>
+          <li>Identical mapped values trigger a freshness check even when timestamps or row order change. Confirm the file with your supplier. A match alone cannot prove a file is stale.</li>
+          <li>Reset removes the current selections and report. This file contains no analytics and stores no settings. Keep any downloaded reports private.</li>
+        </ul>
+      </details>
+    </div>
+  </main>
+  <footer class="wrap">
+    <p>FeedLatch Offline · Free, MIT licensed</p>
+    <button type="button" id="kit" class="link">Paid Python kit and branded reports (opens online)</button>
+  </footer>
+  <script>@@SCRIPT@@</script>
+</body>
+<!--
+MIT License
+Copyright (c) 2026 FeedLatch contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</html>

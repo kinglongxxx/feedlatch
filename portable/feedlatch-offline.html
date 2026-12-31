@@ -1,0 +1,879 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-W/AcuJx+eeXsYEQ1/khxcMB2dKo8F1NQ3k6jw5m9cIY='; style-src 'sha256-UOAN6sw4IpCOP373RRVWuFSeF5Pd0axjt8Gxk57V8gk='; connect-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="x-dns-prefetch-control" content="off">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FeedLatch Offline · Supplier CSV checker</title>
+  <style>:root {
+  color-scheme: light;
+  --ink: #102438;
+  --muted: #50637a;
+  --action: #1655db;
+  --line: #d8e1eb;
+  --warn: #a63e0b;
+  --mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  font: 100%/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: var(--ink);
+  background: #fff;
+}
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body, h1, h2, p, dl, dt, dd { margin: 0; }
+body { overflow-wrap: anywhere; }
+button, input, select { font: inherit; margin: 0; color: inherit; }
+button, summary { cursor: pointer; font-weight: 620; }
+button { min-height: 44px; padding: .6rem 1rem; border: 0; border-radius: 8px; line-height: 1.35; background: transparent; }
+button:disabled { cursor: default; opacity: .58; }
+button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, .picker:focus-within { outline: 3px solid #679aff; outline-offset: 3px; }
+svg { flex-shrink: 0; }
+.wrap { width: min(1080px, calc(100% - 3.5rem)); margin: 0 auto; }
+.bar, .word, .local, .modes, .actions, #sample, #banner, .heading, #pages, footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+}
+.mast { border-bottom: 1px solid var(--line); }
+.bar { min-height: 72px; }
+.word { font-size: 1.37rem; font-weight: 750; letter-spacing: -.05em; gap: .6rem; }
+.local { color: #155e4a; font-size: .875rem; font-weight: 600; gap: .4rem; }
+main.wrap { padding: clamp(2rem,4vw,3rem) 0 2.2rem; }
+h1 { font-size: clamp(2rem,4.2vw,2.7rem); line-height: 1.1; letter-spacing: -.045em; }
+.intro { margin-top: .75rem; color: var(--muted); font-size: 1.0625rem; }
+h2 { font-size: 1.05rem; line-height: 1.4; letter-spacing: -.015em; }
+.muted, small { color: var(--muted); }
+small, .muted, .note, footer, label { font-size: .875rem; }
+.modes { justify-content: flex-start; gap: 1.55rem; margin: 1.5rem 0 1.35rem; border-bottom: 1px solid var(--line); }
+.modes button { min-width: 0; font-size: .9375rem; background: none; color: var(--muted); padding: .7rem .05rem; margin-bottom: -1px; border-bottom: 3px solid transparent; border-radius: 0; }
+.modes button:hover, .plain:hover { color: var(--action); }
+.modes button[aria-pressed=true] { border-color: var(--action); color: var(--action); }
+.files { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 1.3rem; }
+.picker { position: relative; display: flex; align-items: center; justify-content: center; gap: 1rem; min-height: 134px; margin-top: .7rem; border: 1px dashed #91a8c4; border-radius: 12px; background: #f7faff; padding: 1rem; cursor: pointer; color: var(--action); }
+.picker > * { pointer-events: none; }
+.picker span { min-width: 0; }
+.picker bdi { font-size: 1rem; font-weight: 620; }
+.picker small { display: block; margin-top: .2rem; }
+.picker.loaded { background: #fff; border: 1px solid var(--line); justify-content: flex-start; min-height: 84px; }
+.picker.loaded bdi { color: var(--ink); }
+.picker:hover, .picker.drag { border-color: var(--action); background: #eef4ff; }
+.picker input, .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; white-space: nowrap; clip-path: inset(50%); clip: rect(0,0,0,0); padding: 0; border: 0; }
+.map, .settings { display: grid; gap: .75rem; margin-top: 1rem; }
+.map { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.map label, .settings label { min-width: 0; display: grid; gap: .3rem; font-weight: 600; }
+.map select, .settings input { display: block; min-width: 0; width: 100%; height: 42px; font-size: 1rem; font-weight: 400; border: 1px solid #b6c6d9; border-radius: 7px; background: #fff; padding: .4rem .55rem; text-overflow: ellipsis; }
+.map select { cursor: pointer; }
+.note { margin-top: .9rem; }
+details { margin-top: 1.25rem; border-block: 1px solid var(--line); }
+summary { line-height: 1.5; padding: .85rem .1rem; font-size: .94rem; }
+#settings-text, .settings input, dd, td bdi, #page { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+#settings-text { font-size: .8125rem; margin-left: .5rem; font-weight: 400; }
+.settings { grid-template-columns: 170px 170px minmax(0,1fr); align-items: end; gap: 1rem; margin: 0 0 1.15rem; }
+.settings p { align-self: center; }
+.actions { margin-top: 1.25rem; gap: .65rem; }
+.actions p { font-size: .875rem; color: var(--muted); margin-right: auto; }
+.primary { color: #fff; background: var(--action); }
+.primary:disabled { background: #e6ecf5; color: #51677f; opacity: 1; }
+.primary:hover:enabled { background: #0c3ea8; }
+.plain { color: var(--muted); }
+.secondary { background: #fff; border: 1px solid #becfe1; color: var(--ink); font-size: .9375rem; flex-shrink: 0; }
+.secondary:hover:enabled { border-color: var(--action); color: var(--action); }
+#sample h2 { margin-bottom: .15rem; }
+#report { margin-top: 1.5rem; scroll-margin-block: 2rem; }
+#report:focus { outline: none; }
+#report:focus-visible { outline: 2px solid #679aff; outline-offset: 4px; border-radius: 12px; }
+#banner, .alert { padding: 1.15rem 1.3rem; border-radius: 12px; border: 1px solid; }
+#banner h2, .heading h2 { font-size: 1.25rem; }
+#banner p { color: #3c526a; margin-top: .2rem; }
+#banner.hold, .alert { color: var(--warn); background: #fff6f0; border-color: #efc7b2; }
+#banner.clear { color: #106249; background: #eefaf4; border-color: #b7ddcf; }
+#banner.review { color: #214f9e; background: #f1f6ff; border-color: #b8d2fd; }
+.alert { margin: 1rem 0; }
+#metrics { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: .85rem; padding: 1.25rem .1rem; }
+#metrics div { display: grid; gap: .15rem; grid-template-rows: 1fr auto; }
+dt { color: var(--muted); font-size: .875rem; }
+dd { font-size: 1.45rem; line-height: 1.35; font-weight: 600; letter-spacing: -.035em; }
+.heading { margin: .55rem 0 .85rem; }
+table { border-collapse: separate; border-spacing: 0; width: 100%; table-layout: fixed; border-radius: 10px; overflow: hidden; border: 1px solid var(--line); }
+th, td { padding: .85rem; text-align: left; vertical-align: top; }
+thead th { background: #f3f7fc; color: #3a526a; font-size: .875rem; font-weight: 620; padding-block: .7rem; }
+thead th:first-child { width: 20%; }
+thead th:nth-child(2) { width: 17%; }
+thead th:nth-child(3), thead th:nth-child(4) { width: 12%; }
+tbody th, tbody td { border-top: 1px solid var(--line); }
+tbody th { font-size: .9375rem; font-weight: 600; color: var(--warn); }
+tbody th.review { color: #214f9e; }
+td bdi { white-space: pre-wrap; min-width: 0; font-size: .9375rem; }
+td:last-child { color: #374c60; }
+#pages { margin-top: .95rem; }
+.help { margin-top: 2rem; border-bottom: none; }
+.help ul { max-width: 82ch; margin: 0 0 .4rem; padding-left: 1.35rem; color: var(--muted); }
+.help li + li { margin-top: .65rem; }
+footer.wrap { padding: 1rem 0 1.7rem; border-top: 1px solid var(--line); color: var(--muted); }
+.link { font-weight: 580; text-align: left; padding: .25rem 0; color: var(--action); text-decoration: underline; text-underline-offset: .22em; }
+@media (max-width: 900px) {
+  .map { grid-template-columns: minmax(0,1fr); }
+  .map label { grid-template-columns: 5rem minmax(0,1fr); align-items: center; }
+  #metrics { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  td, th { padding: .75rem .6rem; }
+}
+@media (max-width: 740px) {
+  .wrap { width: calc(100% - 2.25rem); }
+  .files { grid-template-columns: minmax(0,1fr); gap: 1rem; }
+  .picker { min-height: 96px; }
+  .modes { gap: .7rem; }
+  .modes button { font-size: .875rem; }
+  .settings { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .settings p { grid-column: 1/-1; }
+  .actions { flex-wrap: wrap; }
+  .actions p { width: 100%; }
+  .actions .primary { flex-grow: 1; }
+  #sample, #banner, .heading, footer.wrap { flex-direction: column; align-items: stretch; gap: .75rem; }
+  .heading { gap: .2rem; }
+  table, tbody, tr, th, td { display: block; }
+  table { overflow: visible; border: 0; }
+  thead { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  tbody tr { border: 1px solid var(--line); overflow: hidden; border-radius: 10px; padding-bottom: .5rem; }
+  tbody tr + tr { margin-top: .75rem; }
+  tbody th { border: none; padding: .7rem .9rem; margin-bottom: .5rem; background: #f7faff; }
+  tbody td { display: grid; grid-template-columns: 4.25rem minmax(0,1fr); gap: .4rem; padding: .25rem .9rem; border: 0; }
+  tbody td::before { content: attr(data-label); font-size: .875rem; color: var(--muted); }
+}
+@media (max-width: 550px) {
+  .wrap { width: calc(100% - 2rem); }
+  .bar { min-height: 64px; gap: .5rem; }
+  .word { font-size: 1.2rem; gap: .4rem; }
+  .word svg { width: 31px; }
+  .local { font-size: .8125rem; gap: .3rem; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: .15rem .7rem; border-bottom: 0; }
+  .modes button { border: 1px solid var(--line); border-radius: 8px; margin: .1rem 0; padding: .45rem .3rem; }
+  .modes button[aria-pressed=true] { background: #eef5ff; }
+  #settings-text { display: block; margin: .25rem 0 0; }
+  #metrics { grid-template-columns: 1fr 1fr; }
+  #banner { padding: 1rem; }
+  #pages button { padding-inline: .5rem; }
+}
+</style>
+</head>
+<body>
+  <header class="mast">
+    <div class="wrap bar">
+      <div class="word">
+        <svg viewBox="0 0 36 36" width="36" height="36" aria-hidden="true">
+          <rect x="1" y="1" width="34" height="34" rx="9" fill="#1655db"/>
+          <path d="M10 26V10H25M10 18H20" fill="none" stroke="#fff" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="m19 24 3 3 6-7" fill="none" stroke="#a9f5d6" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        FeedLatch
+      </div>
+      <span class="local">
+        <svg viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" stroke-width="2" fill="none" aria-hidden="true">
+          <rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/>
+        </svg>
+        Offline edition
+      </span>
+    </div>
+  </header>
+  <main class="wrap">
+    <h1>Supplier CSV checker</h1>
+    <p class="intro">Catch missing items, sudden price changes and stock falling to zero before an import.</p>
+    <noscript><p class="alert">Open this file in a modern browser with JavaScript enabled. The checker works offline.</p></noscript>
+    <div id="startup" class="alert">Starting the offline checker. If this message stays visible, open the original HTML file in a current desktop browser.</div>
+    <div id="app" hidden>
+      <div class="modes" role="group" aria-label="Choose files or a built-in example">
+        <button id="mode-own" type="button" aria-pressed="true">My files</button>
+        <button id="mode-risk" type="button" aria-pressed="false">Risky sample</button>
+        <button id="mode-pass" type="button" aria-pressed="false">Corrected sample</button>
+        <button id="mode-repeat" type="button" aria-pressed="false">Repeated feed</button>
+      </div>
+      <section id="workspace" aria-label="Compare local files">
+        <div class="files">
+          <section aria-labelledby="label-previous">
+            <h2 id="label-previous">Last approved file</h2>
+            <label class="picker" id="drop-previous">
+              <input id="previous" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" aria-label="Last approved file">
+              <svg width="29" height="32" viewBox="0 0 29 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 28V4a2 2 0 0 1 2-2h10l9 9v17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2ZM16 2v9h9M9 17h11M9 22h11M14 17v5"/>
+              </svg>
+              <span><bdi id="name-previous">Choose approved file</bdi><small id="meta-previous">or drop a CSV or TSV here</small></span>
+            </label>
+            <div class="map" id="map-previous" hidden></div>
+          </section>
+          <section aria-labelledby="label-incoming">
+            <h2 id="label-incoming">Incoming file</h2>
+            <label class="picker" id="drop-incoming">
+              <input id="incoming" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" aria-label="Incoming file">
+              <svg width="29" height="32" viewBox="0 0 29 32" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 28V4a2 2 0 0 1 2-2h10l9 9v17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2ZM16 2v9h9M9 17h11M9 22h11M14 17v5"/>
+              </svg>
+              <span><bdi id="name-incoming">Choose incoming file</bdi><small id="meta-incoming">or drop a CSV or TSV here</small></span>
+            </label>
+            <div class="map" id="map-incoming" hidden></div>
+          </section>
+        </div>
+        <p class="muted note">Use full UTF-8 snapshots for one location. Each file can contain up to 5 MiB and 50,000 rows.</p>
+        <p id="mapping-note" class="note" hidden>Confirm each suggested column. Match units and currency. For a stock-only check, choose “Skip price” on both sides.</p>
+        <details id="settings">
+          <summary>Thresholds <span id="settings-text" class="muted"></span></summary>
+          <div class="settings">
+            <label>Price change (%)<input type="number" inputmode="decimal" id="price" value="25" min="0" max="999999" step="0.0001" autocomplete="off"></label>
+            <label>Row count drop (%)<input type="number" inputmode="decimal" id="drop" value="20" min="0" max="100" step="0.0001" autocomplete="off"></label>
+            <p class="muted">Changes at the threshold count. Missing SKUs, repeated data and positive stock becoming zero always trigger a hold.</p>
+          </div>
+        </details>
+        <div class="actions">
+          <p>Files stay in this tab. The checker never updates a store.</p>
+          <button type="button" class="plain" id="reset">Reset</button>
+          <button type="button" class="primary" id="run" disabled>Compare files</button>
+        </div>
+      </section>
+      <div id="sample" hidden>
+        <div><h2 id="sample-name"></h2><p id="sample-note" class="muted"></p></div>
+        <button type="button" class="secondary" id="own">Check my files</button>
+      </div>
+      <div id="error" class="alert" role="alert" hidden></div>
+      <span class="sr" id="announcement" role="status"></span>
+      <section id="report" hidden tabindex="-1" aria-labelledby="result">
+        <header id="banner">
+          <div><h2 id="result"></h2><p id="advice"></p></div>
+          <button type="button" class="secondary" id="export">Export issues CSV</button>
+        </header>
+        <dl id="metrics"></dl>
+        <div id="issues" hidden>
+          <div class="heading"><h2 id="count"></h2><span id="matches" class="muted"></span></div>
+          <p id="cap" class="alert" hidden></p>
+          <table aria-label="Import issues">
+            <thead><tr><th scope="col">Issue</th><th scope="col">SKU</th><th scope="col">Before</th><th scope="col">After</th><th scope="col">Details</th></tr></thead>
+            <tbody id="rows"></tbody>
+          </table>
+          <div id="pages" hidden>
+            <button type="button" class="secondary" id="back">Previous</button>
+            <span id="page" aria-live="polite"></span>
+            <button type="button" class="secondary" id="next">Next</button>
+          </div>
+          <p class="muted note">Exported reports contain item data. Import the SKU column as text to preserve leading zeros in spreadsheet apps.</p>
+        </div>
+      </section>
+      <details class="help">
+        <summary>What the check covers</summary>
+        <ul>
+          <li>CSV and TSV files can use commas, semicolons or tabs. Include one header row with unique names. Use one row per SKU.</li>
+          <li>SKUs match exactly, including case and leading zeros. Quantities must be non-negative integers. Prices must be positive decimals with a point. Remove currency signs, padding and group separators.</li>
+          <li>Price differences are measured against the approved price in either direction. A change from 32 to 40 reaches the default 25% threshold.</li>
+          <li>Invalid pairs are excluded from value comparisons. Resolve invalid records before relying on other counts. A missing SKU may be expected if you supplied a partial update.</li>
+          <li>Identical mapped values trigger a freshness check even when timestamps or row order change. Confirm the file with your supplier. A match alone cannot prove a file is stale.</li>
+          <li>Reset removes the current selections and report. This file contains no analytics and stores no settings. Keep any downloaded reports private.</li>
+        </ul>
+      </details>
+    </div>
+  </main>
+  <footer class="wrap">
+    <p>FeedLatch Offline · Free, MIT licensed</p>
+    <button type="button" id="kit" class="link">Paid Python kit and branded reports (opens online)</button>
+  </footer>
+  <script>(() => {
+  'use strict'
+// FeedLatch browser engine | SPDX-License-Identifier: MIT
+// Input is decoded UTF-8. No DOM, network, filesystem or storage access.
+const MAX_BYTES = 5 * 1024 * 1024
+const MAX_ROWS = 50000
+const MAX_COLUMNS = 512
+const MAX_ISSUES = 5000
+const aliases = {
+  sku: ['sku', 'variantsku', 'productsku', 'itemsku', 'suppliersku', 'stockkeepingunit',
+    'itemnumber', 'itemno', 'itemcode', 'partnumber', 'productcode', '货号', '商品编码'],
+  qty: ['qty', 'quantity', 'stock', 'stockqty', 'stockquantity', 'inventory',
+    'inventoryqty', 'inventoryquantity', 'variantinventoryqty', 'variantinventoryquantity',
+    'instockqty', 'stocklevel', 'available', 'availableqty', 'availablequantity', 'quantityavailable',
+    'qtyavailable', 'quantityonhand', 'onhand', 'onhandqty', 'qtyonhand', '库存', '数量', '库存数量'],
+  price: ['price', 'priceusd', 'unitprice', 'unitpriceusd', 'variantprice', 'retailprice',
+    'sellingprice', 'saleprice', 'listprice', 'cost', 'unitcost', '价格', '单价']
+}
+
+function fail(message) { throw new Error(message) }
+function headerKey(name) { return name.normalize('NFKC').toLowerCase().trim() }
+function aliasKey(name) { return headerKey(name).replace(/[\s._()/\-]+/g, '') }
+
+function delimiterFor(text) {
+  let quoted = false
+  const separators = new Set()
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (ch === '"') quoted = !quoted
+    else if (!quoted) {
+      if (ch === '\n' || ch === '\r') break
+      if (ch === '\t' || ch === ',' || ch === ';') separators.add(ch)
+    }
+  }
+  if (quoted) fail('Unclosed quote in the header row.')
+  if (separators.size > 1) fail('Mixed delimiters in header. Quote any commas, tabs or semicolons inside names.')
+  if (!separators.size) fail('Expected a header with at least two columns separated by commas, tabs or semicolons.')
+  return [...separators][0]
+}
+
+// Bound transient memory when an entire file consists of escaped quotes.
+function unescapeQuotes(value) {
+  if (value.length < 16384) return value.replace(/""/g, '"')
+  const parts = []
+  const buffer = new Uint16Array(8192)
+  let length = 0
+  for (let i = 0; i < value.length; i++) {
+    buffer[length++] = value.charCodeAt(i)
+    if (value[i] === '"') i++
+    if (length === buffer.length) {
+      parts.push(String.fromCharCode(...buffer))
+      length = 0
+    }
+  }
+  parts.push(String.fromCharCode(...buffer.subarray(0, length)))
+  return parts.join('')
+}
+
+// Stream records into the consumer. Only one unprojected record is kept in memory.
+function parse(text, onHeader, onRow) {
+  if (typeof text !== 'string') fail('Expected a UTF-8 text string.')
+  if (text.length > MAX_BYTES || new TextEncoder().encode(text).length > MAX_BYTES) fail('Each file must be 5 MiB or smaller.')
+  if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\ufffd\ud800-\udfff]/u.test(text)) {
+    fail('Invalid text or encoding. Export a UTF-8 CSV or TSV and try again.')
+  }
+  text = text.replace(/^\uFEFF/, '').replace(/^[\r\n]+/, '')
+  if (!text.trim()) fail('Empty file. Include a header row and data.')
+  const delimiter = delimiterFor(text)
+  let headers, mapping, rows = 0, pos = 0
+  while (pos < text.length) {
+    if (text[pos] === '\r' || text[pos] === '\n') { pos++; continue }
+    const cells = []
+    const record = rows + (headers ? 2 : 1)
+    while (true) {
+      if (cells.length >= MAX_COLUMNS) fail('The limit is 512 columns per file.')
+      if (text[pos] === '"') {
+        const start = ++pos
+        let escaped = false
+        while (true) {
+          const quote = text.indexOf('"', pos)
+          if (quote < 0) fail('Unclosed quote in record ' + record + '.')
+          pos = quote + 1
+          if (text[pos] !== '"') break
+          escaped = true
+          pos++
+        }
+        if (pos < text.length && ![delimiter, '\r', '\n'].includes(text[pos])) fail('Unexpected text after a quote in record ' + record + '.')
+        const raw = text.slice(start, pos - 1)
+        cells.push(escaped ? unescapeQuotes(raw) : raw)
+      } else {
+        const start = pos
+        while (pos < text.length && text[pos] !== delimiter && text[pos] !== '\r' && text[pos] !== '\n') {
+          if (text[pos] === '"') fail('Unexpected quote in record ' + record + '.')
+          pos++
+        }
+        cells.push(text.slice(start, pos))
+      }
+      if (text[pos] !== delimiter) break
+      pos++
+    }
+    if (!headers) {
+      headers = cells.map(h => h.trim())
+      if (headers.some(h => !h)) fail('Header names cannot be blank.')
+      if (headers.some(h => h.length > 256 || /[\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/.test(h))) {
+        fail('Use header names of up to 256 characters without hidden formatting marks.')
+      }
+      if (new Set(headers.map(headerKey)).size !== headers.length) fail('Duplicate column names. Give each column a unique name.')
+      mapping = {}
+      const ambiguous = new Set()
+      for (const [field, names] of Object.entries(aliases)) {
+        const candidates = headers.filter(h => names.includes(aliasKey(h)))
+        if (candidates.length > 1) ambiguous.add(field)
+        mapping[field] = candidates.length === 1 ? candidates[0] : ''
+      }
+      onHeader?.(headers, mapping, ambiguous)
+    } else {
+      if (cells.length !== headers.length) fail('Record ' + record + ' has ' + cells.length + ' fields. Expected ' + headers.length + '.')
+      if (++rows > MAX_ROWS) fail('Each file may have up to 50,000 data rows.')
+      onRow?.(cells, record)
+    }
+  }
+  return { headers, rows, delimiter, mapping }
+}
+
+function inspect(text) { return parse(text) }
+
+function threshold(value, name, maximum) {
+  if (!['string', 'number'].includes(typeof value) || !/^\d{1,6}(?:\.\d{1,4})?$/.test(String(value)) || Number(value) > maximum) {
+    fail(name + ' must be a percentage from 0 to ' + maximum + ' with up to four decimal places.')
+  }
+  return BigInt(Math.round(Number(value) * 10000))
+}
+
+function readFeed(text, side, selection, report) {
+  const values = new Map()
+  let columns, invalid = 0
+  const source = side === 'previous' ? 'Previous' : 'Incoming'
+  if (selection !== undefined && (!selection || typeof selection !== 'object' || Array.isArray(selection))) {
+    fail(source + ' column mapping must be an object.')
+  }
+  const { rows } = parse(text, (headers, auto, ambiguous) => {
+    columns = {}
+    for (const field of ['sku', 'qty', 'price']) {
+      const explicit = Object.prototype.hasOwnProperty.call(selection ?? {}, field)
+      if (!explicit && ambiguous.has(field)) fail(source + ' file has several possible ' + field + ' columns. Choose one explicitly.')
+      const name = explicit ? selection[field] : auto[field]
+      if (field === 'price' && name === '') { columns.price = -1; continue }
+      const index = headers.indexOf(name)
+      if (index < 0) fail(source + ' file needs a valid ' + field + ' column. Check the mapping.')
+      if (Object.values(columns).includes(index)) fail(source + ' file needs distinct columns for SKU, quantity and price.')
+      columns[field] = index
+    }
+  }, (cells, record) => {
+    const sku = cells[columns.sku]
+    const qty = cells[columns.qty]
+    const price = columns.price < 0 ? null : cells[columns.price]
+    let bad = false
+    function reject(code, field, value, reason) {
+      bad = true
+      report('hold', code, sku, field, side === 'previous' ? value : '', side === 'incoming' ? value : '',
+        source + ' record ' + record + '. ' + reason)
+    }
+    if (!sku.trim()) reject('blank_sku', 'sku', sku, 'SKU is blank.')
+    else if (sku.length > 256 || sku !== sku.trim() || /[\t\r\n\x7f-\x9f\u200b-\u200f\u202a-\u202e\u2060-\u206f\ufeff]/.test(sku)) {
+      reject('invalid_sku', 'sku', sku, 'Use a SKU of up to 256 characters without surrounding whitespace or hidden formatting.')
+    }
+    if (!/^\d{1,18}$/.test(qty)) reject('invalid_qty', 'qty', qty, 'Use a non-negative whole number of up to 18 digits.')
+    if (price !== null && (!/^\d{1,18}(?:\.\d{1,8})?$/.test(price) || /^0+(?:\.0+)?$/.test(price))) {
+      reject('invalid_price', 'price', price, 'Use a positive decimal price without currency signs or group separators.')
+    }
+    if (sku.trim()) {
+      if (values.has(sku)) {
+        const first = values.get(sku)
+        if (!first.bad) invalid++
+        first.bad = true
+        reject('duplicate_sku', 'sku', sku, 'Duplicate SKU, first seen in record ' + first.record + '.')
+      } else {
+        values.set(sku, { qty, price, bad, record })
+      }
+    }
+    if (bad) invalid++
+  })
+  return { values, rows, invalid, prices: columns.price >= 0 }
+}
+
+function fixedPrice(text) {
+  const [whole, fraction = ''] = text.split('.')
+  return BigInt(whole + fraction.padEnd(8, '0'))
+}
+
+function compare(previousText, incomingText, options = {}) {
+  if (!options || typeof options !== 'object' || Array.isArray(options)) fail('Options must be an object.')
+  const priceLimit = threshold(options.pricePct === undefined ? 25 : options.pricePct, 'pricePct', 999999)
+  const dropLimit = threshold(options.dropPct === undefined ? 20 : options.dropPct, 'dropPct', 100)
+  let matched = 0, missing = 0, added = 0, zeroed = 0, priceFlags = 0, totalIssues = 0
+  const holds = [], reviews = []
+  function report(severity, code, sku, field, before, after, detail) {
+    totalIssues++
+    const list = severity === 'hold' ? holds : reviews
+    if (list.length < MAX_ISSUES) {
+      // Bound the size of malformed values shown in previews and downloads.
+      const display = text => text.length > 256 ? text.slice(0, 256).replace(/[\ud800-\udbff]$/, '') + '…' : text
+      list.push({ severity, code, sku: display(sku), field, before: display(before), after: display(after), detail })
+    }
+  }
+  const previous = readFeed(previousText, 'previous', options.previous, report)
+  const incoming = readFeed(incomingText, 'incoming', options.incoming, report)
+  if (previous.prices !== incoming.prices) fail('Map a price column in both files or skip price in both.')
+  const previousCount = previous.rows
+  const incomingCount = incoming.rows
+  const invalid = previous.invalid + incoming.invalid
+  let unchanged = previousCount > 0 && previousCount === incomingCount && !invalid
+  if (!previousCount || !incomingCount) {
+    report('hold', 'empty_feed', '', 'rows', String(previousCount), String(incomingCount), 'One or both files contain headers with no data rows.')
+  } else if (previousCount > incomingCount && BigInt(previousCount - incomingCount) * 1000000n >= BigInt(previousCount) * dropLimit) {
+    report('hold', 'row_drop', '', 'rows', String(previousCount), String(incomingCount), 'The row count fell by at least the configured threshold.')
+  }
+  for (const [sku, before] of previous.values) {
+    const after = incoming.values.get(sku)
+    if (!after) {
+      missing++
+      unchanged = false
+      report('hold', 'missing_sku', sku, 'sku', 'Present', 'Missing', 'This SKU is missing from the incoming file.')
+      continue
+    }
+    matched++
+    if (before.bad || after.bad) continue
+    const oldQty = BigInt(before.qty), newQty = BigInt(after.qty)
+    if (oldQty !== newQty) unchanged = false
+    if (oldQty > 0n && newQty === 0n) {
+      zeroed++
+      report('hold', 'zero_stock', sku, 'qty', before.qty, after.qty, 'Available stock would fall to zero.')
+    }
+    if (previous.prices) {
+      const oldPrice = fixedPrice(before.price), newPrice = fixedPrice(after.price)
+      const delta = oldPrice > newPrice ? oldPrice - newPrice : newPrice - oldPrice
+      if (delta) unchanged = false
+      if (delta && delta * 1000000n >= oldPrice * priceLimit) {
+        priceFlags++
+        report('hold', 'price_change', sku, 'price', before.price, after.price,
+          (newPrice > oldPrice ? 'Price increase' : 'Price decrease') + ' meets or exceeds the configured threshold.')
+      }
+    }
+  }
+  for (const sku of incoming.values.keys()) {
+    if (previous.values.has(sku)) continue
+    added++
+    unchanged = false
+    report('review', 'new_sku', sku, 'sku', 'Absent', 'Added', 'New SKU. Confirm the item belongs in this update.')
+  }
+  if (unchanged) report('hold', 'unchanged', '', 'feed', 'Previous', 'Same', 'All mapped values match. Check that the supplier sent a fresh export.')
+  const status = holds.length ? 'hold' : reviews.length ? 'review' : 'clear'
+  const issues = holds.concat(reviews).slice(0, MAX_ISSUES)
+  return { status, previousCount, incomingCount, matched, missing, added, zeroed, priceFlags, invalid, unchanged, issues, totalIssues }
+}
+
+function csvCell(value) {
+  let text = String(value ?? '')
+  if (/^[\s\p{Cf}]*[=+@\-＝＋＠－]|^[\t\r\n]/u.test(text)) text = "'" + text
+  return '"' + text.replaceAll('"', '""') + '"'
+}
+
+function issuesCSV(result) {
+  const keys = ['severity', 'code', 'sku', 'field', 'before', 'after', 'detail']
+  const rows = [keys, ...result.issues.map(issue => keys.map(k => issue[k]))]
+  if (result.totalIssues > result.issues.length) rows.push([result.status === 'review' ? 'review' : 'hold', 'truncated', '', '', '', '',
+    String(result.totalIssues - result.issues.length) + ' more issues omitted. Split the input into smaller matched batches for the full list.'])
+  return '\uFEFF' + rows.map(row => row.map(csvCell).join(',')).join('\r\n') + '\r\n'
+}
+
+const samples = {"baseline":"SKU,Qty,Price\nLAMP-204,38,49.00\nDESK-110,12,249.00\nTRAY-040,64,32.00\nHOOK-007,128,6.50\nBOWL-026,30,18.00\nVASE-102,23,39.00\nRUG-308,8,129.00\n00124,72,8.00\nCHAIR-510,15,149.00\nSHELF-611,22,89.00\n","incoming":"SKU,Qty,Price\nLAMP-204,36,4.90\nDESK-110,0,249.00\nTRAY-040,62,40.00\nHOOK-007,122,6.50\nBOWL-026,30,18.00\nVASE-102,25,39.00\nRUG-308,7,129.00\n00124,64,8.00\n","approved-update":"SKU,Qty,Price\nLAMP-204,36,49.00\nDESK-110,11,249.00\nTRAY-040,62,34.00\nHOOK-007,122,6.50\nBOWL-026,30,18.00\nVASE-102,25,39.00\nRUG-308,7,129.00\n00124,64,8.00\nCHAIR-510,11,149.00\nSHELF-611,21,89.00\n","stale":"SKU,Qty,Price,Generated At\n00124,72,8.00,2026-12-31T12:00:00Z\nLAMP-204,38,49.00,2026-12-31T12:00:00Z\nDESK-110,12,249.00,2026-12-31T12:00:00Z\nTRAY-040,64,32.00,2026-12-31T12:00:00Z\nHOOK-007,128,6.50,2026-12-31T12:00:00Z\nBOWL-026,30,18.00,2026-12-31T12:00:00Z\nVASE-102,23,39.00,2026-12-31T12:00:00Z\nRUG-308,8,129.00,2026-12-31T12:00:00Z\nCHAIR-510,15,149.00,2026-12-31T12:00:00Z\nSHELF-611,22,89.00,2026-12-31T12:00:00Z\n"}
+// FeedLatch Offline UI. Every feed value is written as text, never parsed as HTML.
+const byId = id => document.getElementById(id)
+const on = (id, event, fn) => byId(id).addEventListener(event, fn)
+const show = (id, visible) => { byId(id).hidden = !visible }
+const write = (id, value) => { byId(id).textContent = String(value) }
+const create = (tag, text) => {
+  const node = document.createElement(tag)
+  if (text !== undefined) node.textContent = text
+  return node
+}
+const format = new Intl.NumberFormat('en-US').format
+const sides = ['previous', 'incoming']
+const names = { previous: 'Last approved file', incoming: 'Incoming file' }
+const placeholders = { previous: 'Choose approved file', incoming: 'Choose incoming file' }
+const fields = { sku: 'SKU', qty: 'Quantity', price: 'Price' }
+const demos = {
+  risk: ['incoming', 'Sample with import risks', 'Check the two missing items, two price changes, one stockout and the drop in total rows.'],
+  pass: ['approved-update', 'Sample after corrections', 'All ten SKUs are present. Price changes fall below the default threshold.'],
+  repeat: ['stale', 'Sample with repeated data', 'The supplier changed timestamps and row order. Mapped inventory and prices stayed the same.'],
+}
+const issueLabels = {
+  empty_feed: 'Empty snapshot', row_drop: 'Fewer rows', missing_sku: 'Missing SKU',
+  zero_stock: 'Stock fell to zero', price_change: 'Price change', new_sku: 'New SKU',
+  unchanged: 'Repeated snapshot', invalid_sku: 'Invalid SKU', blank_sku: 'Blank SKU',
+  duplicate_sku: 'Duplicate SKU', invalid_qty: 'Invalid quantity', invalid_price: 'Invalid price',
+}
+const verdicts = {
+  hold: ['Hold this import', 'Resolve the flagged rows and check a corrected export before importing.'],
+  review: ['Review new items', 'Confirm these new SKUs belong in this update before importing.'],
+  clear: ['Checks passed', 'No configured rule fired. Verify the supplier, location and currency before importing.'],
+}
+const feeds = { previous: null, incoming: null }
+const reads = { previous: 0, incoming: 0 }
+const errors = { previous: '', incoming: '' }
+const loading = new Set()
+const pageSize = 25
+let mode = 'own'
+let result = null
+let page = 0
+
+function resetReport() {
+  result = null
+  page = 0
+  show('report', false)
+  show('error', false)
+  write('error', '')
+  write('announcement', '')
+  byId('rows').replaceChildren()
+  byId('metrics').replaceChildren()
+  for (const id of ['count', 'matches', 'cap', 'result', 'advice', 'page']) write(id, '')
+}
+
+function message(text) {
+  write('error', text)
+  show('error', Boolean(text))
+}
+
+function syncForm() {
+  byId('run').disabled = Boolean(loading.size) || !feeds.previous || !feeds.incoming
+  write('run', loading.size ? 'Reading files…' : 'Compare files')
+  show('mapping-note', Boolean(feeds.previous || feeds.incoming))
+  write('settings-text', (byId('price').value || '–') + '% price change · ' + (byId('drop').value || '–') + '% row drop')
+  if (mode === 'own') message(sides.map(side => errors[side]).filter(Boolean).join(' '))
+}
+
+function showFeed(side) {
+  const feed = feeds[side]
+  const target = byId('map-' + side)
+  target.replaceChildren()
+  target.hidden = !feed
+  byId('drop-' + side).classList.toggle('loaded', Boolean(feed))
+  write('name-' + side, loading.has(side) ? 'Reading file…' : feed ? feed.name : placeholders[side])
+  write('meta-' + side, feed ? format(feed.rows) + (feed.rows === 1 ? ' row' : ' rows') + ' · Change file' : 'or drop a CSV or TSV here')
+  if (!feed) return
+  for (const [field, caption] of Object.entries(fields)) {
+    const label = create('label', caption)
+    const select = create('select')
+    select.setAttribute('aria-label', names[side] + ' ' + caption)
+    select.autocomplete = 'off'
+    for (const header of ['', ...feed.headers]) {
+      const option = create('option', header || (field === 'price' ? 'Skip price' : 'Choose column'))
+      option.value = header
+      select.append(option)
+    }
+    select.value = feed.mapping[field]
+    select.addEventListener('change', () => {
+      feed.mapping[field] = select.value
+      resetReport()
+      syncForm()
+    })
+    label.append(select)
+    target.append(label)
+  }
+}
+
+async function choose(side, list) {
+  const id = ++reads[side]
+  const file = list[0]
+  feeds[side] = null
+  errors[side] = ''
+  loading.add(side)
+  resetReport()
+  showFeed(side)
+  syncForm()
+  try {
+    if (list.length !== 1 || !file) throw new Error('Choose a single CSV or TSV.')
+    if (file.size > MAX_BYTES) throw new Error('Choose a file up to 5 MiB.')
+    let data
+    try { data = await file.arrayBuffer() }
+    catch { throw new Error('Cannot open this file. Check local access and try again.') }
+    if (reads[side] !== id) return
+    let text
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(data) }
+    catch { throw new Error('Use a UTF-8 encoded CSV or TSV.') }
+    const { headers, mapping, rows } = inspect(text)
+    feeds[side] = { text, name: file.name, headers, mapping, rows }
+  } catch (error) {
+    if (reads[side] === id) errors[side] = names[side] + ' — ' + error.message
+  } finally {
+    if (reads[side] === id) {
+      loading.delete(side)
+      showFeed(side)
+      syncForm()
+    }
+  }
+}
+
+function paginate() {
+  if (!result) return
+  const size = result.issues.length
+  const pages = Math.ceil(size / pageSize)
+  const target = byId('rows')
+  target.replaceChildren()
+  show('pages', pages > 1)
+  byId('back').disabled = page === 0
+  byId('next').disabled = page >= pages - 1
+  write('page', pages ? (page + 1) + ' / ' + pages : '')
+  for (const item of result.issues.slice(page * pageSize, (page + 1) * pageSize)) {
+    const row = create('tr')
+    const heading = create('th', issueLabels[item.code] || item.code)
+    heading.scope = 'row'
+    heading.className = item.severity
+    row.append(heading)
+    for (const [title, value] of [['SKU', item.sku], ['Before', item.before], ['After', item.after], ['Details', item.detail]]) {
+      const cell = create('td')
+      cell.setAttribute('data-label', title)
+      if (title === 'Details') cell.textContent = value
+      else cell.append(create('bdi', value || '—'))
+      row.append(cell)
+    }
+    target.append(row)
+  }
+}
+
+function render(report) {
+  result = report
+  page = 0
+  const [label, advice] = verdicts[report.status]
+  byId('banner').className = report.status
+  write('result', label)
+  write('advice', advice)
+  write('announcement', label + '. ' + format(report.totalIssues) + (report.totalIssues === 1 ? ' issue.' : ' issues.'))
+  const stats = byId('metrics')
+  stats.replaceChildren()
+  for (const [key, count] of [
+    ['Approved rows', report.previousCount], ['Incoming rows', report.incomingCount],
+    ['Missing SKUs', report.missing], ['Newly at zero', report.zeroed],
+    ['Price flags', report.priceFlags], ['Invalid rows', report.invalid],
+  ]) {
+    const group = create('div')
+    group.append(create('dt', key), create('dd', format(count)))
+    stats.append(group)
+  }
+  write('count', format(report.totalIssues) + (report.totalIssues === 1 ? ' issue' : ' issues'))
+  write('matches', format(report.matched) + ' matched · ' + format(report.added) + ' new')
+  const size = report.issues.length
+  show('issues', size > 0)
+  show('export', size > 0)
+  show('cap', report.totalIssues > size)
+  if (report.totalIssues > size) write('cap', 'The table and export include the first ' + format(size) + ' issues. Totals cover all rows.')
+  paginate()
+  show('report', true)
+}
+
+function chooseMode(next) {
+  mode = next
+  resetReport()
+  for (const name of ['own', ...Object.keys(demos)]) {
+    byId('mode-' + name).setAttribute('aria-pressed', String(mode === name))
+  }
+  show('workspace', mode === 'own')
+  show('sample', mode !== 'own')
+  if (mode === 'own') {
+    syncForm()
+    return
+  }
+  const [name, title, note] = demos[mode]
+  write('sample-name', title)
+  write('sample-note', note + ' Sample thresholds are 25% for price changes and 20% for row drops.')
+  try { render(compare(samples.baseline, samples[name])) }
+  catch { message('The embedded sample could not run. Open a fresh copy of the offline file.') }
+}
+
+function compareFiles() {
+  resetReport()
+  if (mode !== 'own' || loading.size || !feeds.previous || !feeds.incoming) return
+  try {
+    const settings = { pricePct: byId('price').value, dropPct: byId('drop').value }
+    for (const [field, caption, max] of [['pricePct', 'Price change', 999999], ['dropPct', 'Row count drop', 100]]) {
+      if (!/^\d{1,6}(\.\d{1,4})?$/.test(settings[field]) || Number(settings[field]) > max) {
+        byId('settings').open = true
+        throw new Error(caption + ' must be a percentage from 0 to ' + max + ' with up to four decimal places.')
+      }
+    }
+    for (const side of sides) {
+      const mapping = feeds[side].mapping
+      if (!mapping.sku || !mapping.qty) throw new Error(names[side] + ' needs both SKU and quantity. Check the column selection.')
+      settings[side] = mapping
+    }
+    if (Boolean(settings.previous.price) !== Boolean(settings.incoming.price)) {
+      throw new Error('Choose a price column in both files, or select “Skip price” in both.')
+    }
+    render(compare(feeds.previous.text, feeds.incoming.text, settings))
+    byId('report').focus()
+  } catch (error) {
+    resetReport()
+    message(error.message)
+  }
+}
+
+function exportReport() {
+  if (!result || !result.issues.length) return
+  try {
+    const data = new Blob([issuesCSV(result)], { type: 'text/csv;charset=utf-8' })
+    const anchor = create('a')
+    const localURL = URL.createObjectURL(data)
+    try {
+      anchor.download = 'feedlatch-' + (mode === 'own' ? '' : 'sample-') + result.status + '-issues.csv'
+      anchor.href = localURL
+      anchor.hidden = true
+      document.body.append(anchor)
+      anchor.click()
+    } finally {
+      anchor.remove()
+      setTimeout(() => URL.revokeObjectURL(localURL), 30000)
+    }
+  } catch {
+    message('Could not export. Check browser download permissions and try again.')
+  }
+}
+
+function clearFiles() {
+  loading.clear()
+  for (const side of sides) {
+    reads[side]++
+    byId(side).value = ''
+    feeds[side] = null
+    errors[side] = ''
+    showFeed(side)
+  }
+  byId('price').value = '25'
+  byId('drop').value = '20'
+  byId('settings').open = false
+  chooseMode('own')
+}
+
+for (const side of sides) {
+  const input = byId(side)
+  const zone = byId('drop-' + side)
+  input.addEventListener('change', () => {
+    if (input.files.length) void choose(side, input.files)
+    input.value = ''
+  })
+  zone.addEventListener('dragover', event => {
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'copy'
+    zone.classList.add('drag')
+  })
+  zone.addEventListener('dragleave', () => zone.classList.remove('drag'))
+  zone.addEventListener('drop', event => {
+    event.preventDefault()
+    zone.classList.remove('drag')
+    void choose(side, event.dataTransfer.files)
+  })
+}
+for (const event of ['dragover', 'drop']) {
+  document.addEventListener(event, e => e.preventDefault())
+}
+for (const name of ['own', ...Object.keys(demos)]) {
+  on('mode-' + name, 'click', () => chooseMode(name))
+}
+for (const id of ['price', 'drop']) {
+  on(id, 'input', () => { resetReport(); syncForm() })
+  on(id, 'keydown', event => {
+    if (event.key === 'Enter' && !byId('run').disabled) { event.preventDefault(); compareFiles() }
+  })
+}
+on('own', 'click', () => { chooseMode('own'); byId('previous').focus() })
+on('reset', 'click', () => { clearFiles(); byId('previous').focus() })
+on('run', 'click', compareFiles)
+on('export', 'click', exportReport)
+on('back', 'click', () => { if (page > 0) { page--; paginate() } })
+on('next', 'click', () => { if (result && (page + 1) * pageSize < result.issues.length) { page++; paginate() } })
+on('kit', 'click', event => {
+  if (event.isTrusted) window.open('https://feedlatch.pages.dev/kit?src=offline', '_blank', 'noopener,noreferrer')
+})
+clearFiles()
+show('startup', false)
+show('app', true)
+
+})()
+</script>
+</body>
+<!--
+MIT License
+Copyright (c) 2026 FeedLatch contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+</html>
