@@ -1,5 +1,7 @@
 # FeedLatch
 
+[中文上手指南](stocktake/zh.md) · [Check a physical count](#compare-a-physical-count-by-location) · [Handle sales during a count](#count-while-sales-continue)
+
 **Check supplier CSVs before updating stock or prices.** A scheduled import can finish successfully even when the supplier sends an empty file, yesterday’s inventory or a misplaced decimal point. FeedLatch compares a full incoming snapshot against the last one you approved.
 
 [Run the six-issue demo](https://feedlatch.pages.dev/check?demo=1&src=github) · [Download the offline checker](https://github.com/kinglongxxx/feedlatch/releases/download/offline-v1.0.0/feedlatch-offline.html) · [Sample CSVs](fixtures)
@@ -13,6 +15,8 @@ Prefer a library? The ES module runs locally in a modern browser or Node.js. It 
 ## Compare a physical count by location
 
 One lamp has 19 units on the books and 19 on the floor. East is short two and West has two extra. The [stocktake example](stocktake/) catches both differences, keeps an explicit zero separate from a missing scan and flags possible lost leading zeros. [Try the example in the browser](https://feedlatch.pages.dev/stocktake?demo=1&src=github) · [Watch the 24-second tour](https://feedlatch.pages.dev/demo?src=github).
+
+![Two warehouses show opposite differences with identical totals](media/two-locations.png)
 
 The [counting worksheet](stocktake/fixtures/stocktake-counted.csv) and [system export](stocktake/fixtures/stocktake-expected.csv) contain fictional data. Keep your own data private. For one file per supplier with a single row per SKU, use the original comparison engine instead.
 
@@ -29,6 +33,8 @@ The [single-item ES module](trading-window/NOTES.md) runs offline without depend
 ```sh
 node --test trading-window/window.test.mjs
 ```
+
+For multiple items with different count times, [try Count Desk](https://feedlatch.pages.dev/batch) with four fictional item and location pairs. Three need review. The browser trial is part of the separate commercial kit. Private evaluation is free. The MIT module above runs on its own.
 
 ## Reconcile a count with a coding agent
 
@@ -140,3 +146,7 @@ Each issue has `severity`, `code`, `sku`, `field`, `before`, `after` and `detail
 ## License
 
 This repository is [MIT licensed](LICENSE). The separate [kit for agencies](https://feedlatch.pages.dev/kit?src=github) adds batches, per-supplier policies, staged files and branded reports under a commercial license. The JavaScript engine, fixtures and examples here work independently of that product. The [offline report editor](https://feedlatch.pages.dev/report?src=github) runs in English or Chinese without Python. Only the optional batch commands require Python 3.9 or later.
+
+## Ask a question
+
+[Ask about file formats or licensing without a GitHub account](https://feedlatch.pages.dev/ask?src=github). Save your link to check for a general reply. Use fictional rows. Keep live inventory, personal details and receipts private. For reproducible issues with the open modules, use this repository’s Issues tab.
