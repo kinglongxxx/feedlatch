@@ -126,10 +126,24 @@ function nameKey(header: string) {
   return header.normalize('NFKC').toLowerCase().replace(/[\s._()/\-]+/g, '')
 }
 
+const stockColumns = {
+  sku: ['货号', '商品编码', '商品货号', '产品编码', '物料编码', '存货编码', '商品编号', 'sku编码', '商品sku',
+    'sku', 'variantsku', 'itemsku', 'productsku', 'itemcode', 'stockkeepingunit'],
+  location: ['仓库', '仓库名称', '仓库编码', '仓库编号', '门店', '门店名称', '门店编码', '库房', '地点', '库位',
+    'location', 'locationname', 'warehouse', 'warehousename', 'warehousecode'],
+  expected: ['账面库存', '账面数量', '账面库存数量', '系统库存', '系统数量', '在库数量', '在手库存', '当前在手库存', '库存现有量', '现有库存', '结存数量', '帐面库存', '现货当前', '现有量当前', '在手库存当前', '当前现货',
+    'expected', 'expectedqty', 'expectedquantity', 'onhandcurrent','currentonhand', 'onhand', 'qtyonhand', 'quantityonhand', 'onhandquantity'],
+  counted: ['实盘数量', '实盘数', '实际数量', '实盘库存数量', '盘点数量', '盘点数', '实盘库存', '盘点库存', '实点数量', '实际盘点数量',
+    'counted', 'countedqty', 'countedquantity', 'physicalcount', 'count', 'qtycounted', 'quantitycounted'],
+}
+// Proposed, sellable and committed quantities must never hide a count difference.
+// Keep unknown, genuinely custom headings open for explicit manual mapping.
 export function forbiddenQuantity(header: string, side: Side) {
   const name = nameKey(header)
-  return name.includes('available') || /^(incoming|committed|reserved|onhandnew|allocated|salable|sellable)/.test(name) ||
-    (side === 'expected' ? ['counted','countedqty','physicalcount'].includes(name) : ['onhandcurrent','expected','expectedqty'].includes(name))
+  return name.includes('available') || /^(incoming|committed|reserved|onhandnew|newonhand|allocated|salable|sellable)/.test(name) ||
+    /可用|可售|预留|占用|锁定|在途|待入库|冻结|已分配|已承诺|传入库存|入库中|(?:现货|现有量|在手库存)新|新(?:现货|现有量|在手库存)/.test(name) ||
+    (side === 'expected' ? /实盘|盘点|实点/.test(name) || stockColumns.counted.includes(name)
+      : /[账帐]面|系统库存|结存/.test(name) || stockColumns.expected.includes(name))
 }
 
 export function inspectFile(text: string, side: Side, name: string): Sheet {
@@ -138,12 +152,8 @@ export function inspectFile(text: string, side: Side, name: string): Sheet {
     const candidates = headers.filter(h => names.includes(nameKey(h)))
     return candidates.length === 1 ? candidates[0] : ''
   }
-  const qty = side === 'expected'
-    ? match(['expected','expectedqty','expectedquantity','onhandcurrent','onhand','qtyonhand','quantityonhand','onhandquantity'])
-    : match(['counted','countedqty','countedquantity','physicalcount','count','qtycounted','quantitycounted'])
   return { name, text, rows, headers, mapping: {
-    sku: match(['sku','variantsku','itemsku','productsku','itemcode','stockkeepingunit']),
-    location: match(['location','locationname','warehouse','warehousename','warehousecode']), qty
+    sku: match(stockColumns.sku), location: match(stockColumns.location), qty: match(stockColumns[side])
   } }
 }
 

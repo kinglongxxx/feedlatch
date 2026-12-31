@@ -44,3 +44,7 @@ On 31 December 2026 the n8n 2.50.23 CLI on Node.js 24.24.0 imported the JSON int
 | Custom headers with large numbers and a formula-like SKU | review | 2 |
 
 A separate component run used n8n-core 2.50.21, n8n-workflow 2.50.16, n8n-nodes-base 2.50.20 and @n8n/task-runner 2.50.21. An offline adapter supplied task data to the official JavaScript runner. All ten stored files matched their CLI counterparts byte for byte. The default JSON is 835 bytes. Its accompanying 1,801-byte CSV matches the original sample worksheet. These checks cover CLI and component execution. The browser editor, n8n Cloud and n8n 3.x were outside the test.
+
+## Update for quantity mappings
+
+An additional check on the same CLI used two inactive copies and the [Chinese one-row example](../stocktake/current/). With the expected quantity set to 现货（当前）, the workflow reported one row and two units short. With the expected quantity set to 现货（新值）, execution stopped with a mapping error. Older downloads can lack this check. Use the current JSON for new tests. Recheck any prior work where proposed, committed or sellable stock might have been mapped to either quantity. Use only a separate physical observation for the count.

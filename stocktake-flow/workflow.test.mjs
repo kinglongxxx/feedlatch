@@ -103,6 +103,42 @@ test('custom mapping, BOM, pipe and tabs preserve leading zeros and exact BigInt
   assert.doesNotMatch(csv + report, /extra-private/)
 })
 
+test('a proposed on-hand update cannot hide a two-unit shortage, even when it equals the physical count', () => {
+  const options = {
+    expectedCsv: '货号,地点,现货（当前）,现货（新值）\n001,东仓,12,10',
+    countedCsv: '货号,地点,实盘数量,现货（当前）\n001,东仓,10,12',
+    expectedSkuColumn:'货号', expectedLocationColumn:'地点', expectedQtyColumn:'现货（当前）',
+    countedSkuColumn:'货号', countedLocationColumn:'地点', countedQtyColumn:'实盘数量',
+  }
+  assert.throws(() => run({...options, expectedQtyColumn:'现货（新值）'}), /expectedCsv.*current on-hand/)
+  assert.throws(() => run({...options, countedQtyColumn:'现货（当前）'}), /countedCsv.*physical count/)
+  const { document, csv } = run(options)
+  assert.equal(document.status,'review')
+  assert.equal(document.reviewRows,1)
+  assert.equal(document.counts.equalPairs,0)
+  assert.equal(document.locations[0].shortUnits,'2')
+  assert.match(csv, /"short","quantity_difference"/)
+})
+
+test('bilingual quantity safeguards reject the wrong snapshot and preserve custom mappings', () => {
+  const input = (expectedQtyColumn, countedQtyColumn) => ({
+    expectedQtyColumn, countedQtyColumn,
+    expectedCsv: 'SKU,Location,' + expectedQtyColumn + '\nA,Shop,12',
+    countedCsv: 'SKU,Location,' + countedQtyColumn + '\nA,Shop,10',
+  })
+  const shared = ['On hand (new)','New on-hand','Available','已承诺库存','可用数量','在途','在手库存（新）','新现有量','现货 (新值)']
+  for (const header of [...shared,'实盘数量','盘点数','Counted quantity','Qty counted']) {
+    assert.throws(() => run(input(header,'Counted')), /expectedCsv.*current on-hand/, header)
+  }
+  for (const header of [...shared,'账面库存','现有量（当前）','Current on hand','Expected quantity']) {
+    assert.throws(() => run(input('Expected',header)), /countedCsv.*physical count/, header)
+  }
+  for (const [book, floor] of [['Current on hand','Counted quantity'],['当前现货','盘点数'],['ERP 数量','Floor units']]) {
+    const { document } = run(input(book,floor))
+    assert.equal(document.locations[0].shortUnits,'2')
+  }
+})
+
 test('balanced totals at separate sites stay on the review list', () => {
   const { document } = run({
     expectedCsv: 'SKU,Location,Expected\nLAMP,East,12\nLAMP,West,7',

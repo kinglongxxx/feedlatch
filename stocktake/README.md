@@ -29,3 +29,5 @@ node stocktake/run.mjs books.csv floor.csv > count-01-review.csv
 [Check what a filtered table actually exports](pos/). A browser experiment uses synthetic rows to show how a seven-record inventory summary can become two rows, or keep seven rows while dropping the location column.
 
 [MIT license](LICENSE). All examples use fictional data.
+
+[Check your quantity mapping with a one-row example](current/). Twelve on hand, ten available and ten on the shelf still require a two-unit review. The free checker now rejects more incompatible standard headings, including Chinese labels for proposed edits and commitments. Confirm unfamiliar custom headings with whoever supplied the data.

@@ -197,3 +197,41 @@ test('a single sheet with both quantity columns is not an independent stocktake'
   const c=inspectFile(text.replace('2,2','2,1'),'counted','same.csv')
   assert.equal(reconcile(a,c).totals.short,1)
 })
+
+test('never count a proposed or sellable quantity as the reference or physical observation',()=>{
+  const header='现货（当前）'
+  const book=base('货号,地点,传入库存量（不可编辑）,不可售（不可编辑）,已承诺（不可编辑）,可售（不可编辑）,'+header+',现货（新值）\n001,东仓,1,0,2,10,12,10')
+  const count=floor('货号,地点,实盘数量\n001,东仓,10')
+  assert.deepEqual(book.mapping,{sku:'货号',location:'地点',qty:header})
+  assert.deepEqual(count.mapping,{sku:'货号',location:'地点',qty:'实盘数量'})
+  assert.equal(reconcile(book,count).locations[0].short,2n)
+  for(const qty of book.headers.slice(2).filter(n=>n!==header)){
+    for(const side of ['expected','counted']) assert.equal(forbiddenQuantity(qty,side),true,qty)
+    assert.throws(()=>reconcile({...book,mapping:{...book.mapping,qty}},count),/on-hand/)
+  }
+  for(const qty of ['On hand (current)','qty_on_hand','On hand','Current-On-Hand','账面库存',header,'Expected Quantity']) {
+    assert.equal(forbiddenQuantity(qty,'counted'),true,qty)
+    assert.equal(forbiddenQuantity(qty,'expected'),false,qty)
+  }
+  for(const qty of ['Counted Quantity','Quantity Counted','Qty_Counted','盘点数量','实盘数量','Physical Count']) {
+    assert.equal(forbiddenQuantity(qty,'expected'),true,qty)
+    assert.equal(forbiddenQuantity(qty,'counted'),false,qty)
+  }
+  assert.equal(base('SKU,Location,现货（当前）,On hand (current)\nA,M,12,10').mapping.qty,'')
+  assert.equal(base('SKU,Location,现货（新值）\nA,M,10').mapping.qty,'')
+  assert.equal(floor('SKU,Location,现货（当前）\nA,M,10').mapping.qty,'')
+  for(const qty of ['Qty','Observed']) for(const side of ['expected','counted']) assert.equal(forbiddenQuantity(qty,side),false)
+})
+
+test('both one-row examples show the same short quantity and preserve the SKU',()=>{
+  for(const suffix of ['', '-zh']){
+    const get=stem=>readFileSync(new URL('./current/'+stem+suffix+'.csv',import.meta.url),'utf8')
+    const result=reconcile(base(get('levels')),floor(get('count')))
+    assert.equal(result.exceptions.length,1)
+    assert.equal(result.exceptions[0].sku,'00124')
+    assert.equal(result.exceptions[0].location,suffix?'东仓':'East')
+    assert.equal(result.locations[0].short,2n)
+    assert.equal(result.exceptions[0].expectedRecord,2)
+    assert.equal(result.exceptions[0].countRecord,2)
+  }
+})

@@ -109,3 +109,44 @@ test('selecting different columns in one physical file never establishes an inde
  assert.equal(r.status,3);assert.match(r.stderr,/separate files/)
  assert.equal(existsSync(f('out')),false)
 })
+
+test('proposed and current quantities cannot mask a shortage in a Chinese export',t=>{
+ const {expect,results,f}=setup(t)
+ const books='货号,地点,现货（当前）,现货（新值）\n001,东仓,12,10'
+ const floor='货号,地点,实盘数量,现货（当前）\n001,东仓,10,12'
+ const compare=(a,b)=>expect(books,floor,'--expected-sku','货号','--expected-location','地点','--expected-qty',a,
+  '--counted-sku','货号','--counted-location','地点','--counted-qty',b)
+ const proposed=compare('现货（新值）','实盘数量')
+ assert.equal(proposed.status,3);assert.match(proposed.stderr,/expected input.*current on-hand/)
+ assert.equal(existsSync(f('out')),false)
+ const wrongCount=compare('现货（当前）','现货（当前）')
+ assert.equal(wrongCount.status,3);assert.match(wrongCount.stderr,/counted input.*physical count/)
+ assert.equal(existsSync(f('out')),false)
+ const proper=compare('现货（当前）','实盘数量')
+ assert.equal(proper.status,2,proper.stderr)
+ const {summary,sheet}=results()
+ assert.equal(summary.status,'review');assert.equal(summary.reviewRows,1)
+ assert.equal(summary.counts.equalPairs,0);assert.equal(summary.locations[0].shortUnits,'2')
+ assert.match(sheet,/"short","quantity_difference"/)
+})
+
+test('the skill and workflow use the same local engine and preserve manual quantity mappings',async()=>{
+ const file=join(home,'scripts/reconcile.mjs')
+ const workflow=new URL('../stocktake-flow/reconcile.mjs',import.meta.url)
+ assert.equal(readFileSync(file,'utf8').replace(/\r\n/g,'\n'),readFileSync(workflow,'utf8').replace(/\r\n/g,'\n'))
+ const {forbiddenQuantity}=await import('../skills/reconcile-stocktake/scripts/reconcile.mjs')
+ for(const side of ['expected','counted']){
+  for(const name of ['New on-hand','On hand (new)','现货（新值）','新现有量','已承诺库存','在途','可售库存']){
+   assert.equal(forbiddenQuantity(name,side),true,name)
+  }
+  assert.equal(forbiddenQuantity('My units',side),false)
+ }
+ for(const name of ['库存现有量','当前现货','On hand (current)','Expected quantity']){
+  assert.equal(forbiddenQuantity(name,'expected'),false,name)
+  assert.equal(forbiddenQuantity(name,'counted'),true,name)
+ }
+ for(const name of ['盘点数量','实盘数量','Counted quantity','Qty counted']){
+  assert.equal(forbiddenQuantity(name,'expected'),true,name)
+  assert.equal(forbiddenQuantity(name,'counted'),false,name)
+ }
+})
