@@ -16,6 +16,18 @@ One lamp has 19 units on the books and 19 on the floor. East is short two and We
 
 The [counting worksheet](stocktake/fixtures/stocktake-counted.csv) and [system export](stocktake/fixtures/stocktake-expected.csv) contain fictional data. Keep your own data private. For one file per supplier with a single row per SKU, use the original comparison engine instead.
 
+## Reconcile a count with a coding agent
+
+The [reconcile-stocktake skill](skills/reconcile-stocktake/SKILL.md) includes a small Node.js 20+ runner, two synthetic input files and a scoped procedure for answering stock questions. Review the files and use the whole folder in a compatible agent. The script runs locally. Check your agent’s file and data-sharing settings before giving it real stock information.
+
+Try this in a fresh directory, pointing to your copy of the runner.
+
+```sh
+node /path/to/reconcile-stocktake/scripts/run.mjs --demo --out example-review
+```
+
+Open `example-review/summary.json` for warehouse totals and `example-review/recount.csv` for source record numbers. Exit 2 means the example has exceptions. The tool refuses to overwrite an existing output directory. Ask the agent to explain which differences need a recount and which would need a transfer record to resolve.
+
 ## Choose a manual n8n workflow
 
 **For a physical count**, [download the stocktake JSON](stocktake-flow/reconcile-stocktake-by-location.json) or [read the worked example](stocktake-flow/reconcile-stocktake-by-location.md). The workflow matches each SKU at each location, keeps uncounted rows separate from zero and produces a recount worksheet and a JSON summary. Both input snapshots are fictional. It uses no credentials or store connections.
