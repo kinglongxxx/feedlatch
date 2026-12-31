@@ -24,6 +24,8 @@ The [counting worksheet](stocktake/fixtures/stocktake-counted.csv) and [system e
 
 [Follow the qsv example](stocktake/qsv.md) to see why four blank cells in a left join lead to two different follow-up actions.
 
+[Reproduce a two-site recount in SQLite](stocktake/ranks/) to see why eight top-20 lists turn into 142 tasks and how a tie rule changes the number of sheets.
+
 ## Count while sales continue
 
 The shelf held 11 units at 11 am. Two left at 2:30 pm. The closing books show nine. Comparing the physical count directly with closing stock would suggest two extra units. The [interactive example](https://feedlatch.pages.dev/during-count?src=github) separates the movements before and after the count. Select **Matching totals** to see a case where the closing numbers agree but two earlier checks fail.
