@@ -1,0 +1,50 @@
+const inputs = $input.all()
+if (inputs.length !== 1) throw new Error('Provide exactly one item with both CSV text fields.')
+const config = inputs[0].json
+const sheet = side => {
+  const csv = config[side + 'Csv']
+  if (typeof csv !== 'string') throw new Error('Supply plain text in ' + side + 'Csv.')
+  const mapping = {
+    sku: config[side + 'SkuColumn'],
+    location: config[side + 'LocationColumn'],
+    qty: config[side + 'QtyColumn'],
+  }
+  let info
+  try { info = parse(csv) }
+  catch (error) { throw new Error(side + 'Csv. ' + error.message) }
+  const problem = mappingError(mapping, info.headers, side)
+  if (problem) throw new Error(side + 'Csv. ' + problem)
+  return { ...info, name: 'snapshot.csv', text: csv, mapping }
+}
+const expected = sheet('expected')
+const counted = sheet('counted')
+const report = reconcile(expected, counted)
+const status = !report.compared ? 'stopped' : report.exceptions.length ? 'review' : 'agrees'
+const outcomes = {
+  stopped: 'Fix duplicate or invalid input records and run again. No variances were calculated.',
+  review: 'Investigate the affected SKU and location pairs before making any stock changes.',
+  agrees: 'All supplied pairs agree. Verify the cutoff time and count coverage.',
+}
+const summary = {
+  status, compared: report.compared, next: outcomes[status],
+  expectedRows: expected.rows, countedRows: counted.rows, reviewRows: report.exceptions.length,
+  duplicateRows: report.totals.duplicate, invalidRows: report.totals.invalid,
+  counts: report.compared ? {
+    shortPairs: report.totals.short, overPairs: report.totals.over, equalPairs: report.equal,
+    uncountedPairs: report.totals.uncounted, unknownPairs: report.totals.unknown,
+    missingCountRows: report.exceptions.filter(row => row.finding === 'missing_count_row').length,
+    blankCountsWithExpectedRow: report.exceptions.filter(row => row.finding === 'blank_count').length,
+    explicitZeros: report.zeros, identifierHints: report.hints,
+  } : null,
+}
+const locations = report.compared ? report.locations.map(row => ({
+  location: row.location, shortUnits: row.short.toString(), overUnits: row.over.toString(),
+  uncountedPairs: row.uncounted, unknownPairs: row.unknown, explicitZeros: row.zeros,
+})) : null
+const asBase64 = text => Buffer.from(text, 'utf8').toString('base64')
+const document = JSON.stringify({ ...summary, locations }, null, 2) + '\n'
+return [{ json: {
+  ...summary,
+  summaryBase64: asBase64(document),
+  reviewBase64: asBase64(reviewCSV(report)),
+} }]

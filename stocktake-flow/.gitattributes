@@ -1,0 +1,4 @@
+fixtures/review.csv -text -diff
+*.json text eol=lf
+*.mjs text eol=lf
+*.txt text eol=lf

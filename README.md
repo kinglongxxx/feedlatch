@@ -16,7 +16,13 @@ One lamp has 19 units on the books and 19 on the floor. East is short two and We
 
 The [counting worksheet](stocktake/fixtures/stocktake-counted.csv) and [system export](stocktake/fixtures/stocktake-expected.csv) contain fictional data. Keep your own data private. For one file per supplier with a single row per SKU, use the original comparison engine instead.
 
-## Try a manual n8n workflow
+## Choose a manual n8n workflow
+
+**For a physical count**, [download the stocktake JSON](stocktake-flow/reconcile-stocktake-by-location.json) or [read the worked example](stocktake-flow/reconcile-stocktake-by-location.md). The workflow matches each SKU at each location, keeps uncounted rows separate from zero and produces a recount worksheet and a JSON summary. Both input snapshots are fictional. It uses no credentials or store connections.
+
+[Try the same count in the browser](https://feedlatch.pages.dev/stocktake?demo=1&src=github) · [Preview a branded report for a client](https://feedlatch.pages.dev/report?case=count&src=github)
+
+**For a supplier update**, compare the latest complete file to the last approved one.
 
 [Download the n8n JSON](https://github.com/kinglongxxx/feedlatch/releases/download/n8n-v1.0.0/feedlatch-supplier-check.json) · [Instructions and tested versions](n8n/)
 

@@ -1,0 +1,1 @@
+workflows/ecommerce/reconcile-stocktake-by-location.json,Reconcile physical inventory by SKU and location,Compare two inventory CSVs by SKU and location and download a JSON summary and a CSV worksheet for recounts and missing records.
