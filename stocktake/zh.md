@@ -49,3 +49,5 @@ node stocktake/run.mjs books.csv floor.csv
 [单货号计算逻辑及边界](../trading-window/NOTES.md)和上述命令行均遵循 [MIT 许可](../LICENSE)。需要同时检查很多货号或交付带抬头的复核报告时，可[试用双语批量工具](https://feedlatch.pages.dev/batch#zh)。批量工具属于单独的商业套件，每家企业一次性 299 美元，可免费私下评估。
 
 [无需账号即可提问](https://feedlatch.pages.dev/ask?src=github#zh)。请用虚构列名和数据，保存回查链接。不提交真实店铺资料、联系方式或收据。
+
+[本轮勾选五项却只交回四行，怎样找出两项未盘](scope/)。含已盘为零、漏行、范围外物料和盘后出库。
