@@ -70,3 +70,34 @@ test('inputs from the same ledger and mapping are rejected',t=>{
  const r=expect(v,v,'--expected-qty','Qty','--counted-qty','Qty')
  assert.equal(r.status,3);assert.match(r.stderr,/separate/);assert.equal(existsSync(f('out')),false)
 })
+test('only plain input and output names in the working folder are accepted',t=>{
+ const {run,f}=setup(t)
+ writeFileSync(f('books.csv'),books);writeFileSync(f('floor.tsv'),actual)
+ mkdirSync(f('nested'));writeFileSync(f('nested/other.csv'),books)
+ const attempt=(a,b,out)=>run('--expected',a,'--counted',b,'--out',out)
+ for(const bad of ['nested/other.csv',f('books.csv'),'../books.csv','C:\\work\\books.csv','books.csv:other.csv','AUX.csv','.hidden.csv','books.txt']){
+  const r=attempt(bad,'floor.tsv','out')
+  assert.equal(r.status,3);assert.match(r.stderr,/plain CSV/);assert.equal(existsSync(f('out')),false)
+ }
+ for(const out of [f('out'),'nested/test','../out','CON','out.']){
+  const r=attempt('books.csv','floor.tsv',out)
+  assert.equal(r.status,3);assert.match(r.stderr,/plain CSV/)
+ }
+ assert.equal(existsSync(f('nested/test')),false)
+ assert.equal(attempt('books.csv','floor.tsv','out').status,0)
+})
+test('input links are refused before creating a report',async t=>{
+ const {symlinkSync,linkSync}=await import('node:fs')
+ const {run,f}=setup(t)
+ writeFileSync(f('books.csv'),books);writeFileSync(f('floor.csv'),actual)
+ const attempt=(a,b)=>run('--expected',a,'--counted',b,'--out','out')
+ linkSync(f('books.csv'),f('copy.csv'))
+ for(const filename of ['copy.csv','books.csv']){
+  const r=attempt(filename,'floor.csv');assert.equal(r.status,3);assert.match(r.stderr,/unlinked/);assert.equal(existsSync(f('out')),false)
+ }
+ rmSync(f('copy.csv'))
+ try{symlinkSync('floor.csv',f('same.csv'))}catch(e){if(e.code==='EPERM'&&process.platform==='win32'){t.diagnostic('Windows user cannot create test symlinks');return}throw e}
+ const r=attempt('books.csv','same.csv')
+ assert.equal(r.status,3);assert.match(r.stderr,/unlinked/);assert.equal(existsSync(f('out')),false)
+ assert.equal(readFileSync(f('floor.csv'),'utf8'),actual)
+})

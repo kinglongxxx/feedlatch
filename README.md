@@ -18,7 +18,7 @@ The [counting worksheet](stocktake/fixtures/stocktake-counted.csv) and [system e
 
 ## Reconcile a count with a coding agent
 
-The [reconcile-stocktake skill](skills/reconcile-stocktake/SKILL.md) includes a small Node.js 20+ runner, two synthetic input files and a scoped procedure for answering stock questions. Review the files and use the whole folder in a compatible agent. The script runs locally. Check your agent’s file and data-sharing settings before giving it real stock information.
+The [reconcile-stocktake skill](skills/reconcile-stocktake/SKILL.md) includes a small Node.js 20+ runner, two synthetic input files and a scoped procedure for answering stock questions. Review the files and use the whole folder in a compatible agent. The script runs locally. Run it from a private folder with your two approved CSV or TSV files. Use file names only, without paths or links, and a new output folder name. Check your agent’s file and data-sharing settings before giving it real stock information.
 
 Try this in a fresh directory, pointing to your copy of the runner.
 
