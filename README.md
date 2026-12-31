@@ -22,6 +22,8 @@ The [counting worksheet](stocktake/fixtures/stocktake-counted.csv) and [system e
 
 Import the template in a private test instance. The built-in snapshots produce an inspection report and an issues CSV. Change the scenario to `corrected` to see the clear branch. A successful execution can still return a hold. Check the report before passing data to any importer. The template is inactive by default and has no credentials, schedule or remote calls.
 
+For more tools that work with local workflows, see the [ToolIndex directory](https://toolindex.org/). This project links to the directory as part of its submission. The template runs independently.
+
 ## Try it locally
 
 From the repository root, run these commands with Node.js 20+.
@@ -105,4 +107,4 @@ Each issue has `severity`, `code`, `sku`, `field`, `before`, `after` and `detail
 
 ## License
 
-This repository is [MIT licensed](LICENSE). The separate [Python kit for agencies](https://feedlatch.pages.dev/kit?src=github) adds batches, per-supplier policies, staged files and branded reports under a commercial license. The JavaScript engine, fixtures and example here work independently of that product.
+This repository is [MIT licensed](LICENSE). The separate [Python kit for agencies](https://feedlatch.pages.dev/kit?src=github) adds batches, per-supplier policies, staged files and branded reports under a commercial license. The JavaScript engine, fixtures and examples here work independently of that product. The separate kit also includes [an offline report editor](https://feedlatch.pages.dev/report?src=github) for client delivery.
