@@ -2,13 +2,19 @@
 
 **Check supplier CSVs before updating stock or prices.** A scheduled import can finish successfully even when the supplier sends an empty file, yesterday’s inventory or a misplaced decimal point. FeedLatch compares a full incoming snapshot against the last one you approved.
 
-[Run the six-issue demo](https://feedlatch.pages.dev/check?demo=1&src=github) · [Download the offline checker](https://github.com/kinglongxxx/feedlatch/releases/latest/download/feedlatch-offline.html) · [Sample CSVs](fixtures)
+[Run the six-issue demo](https://feedlatch.pages.dev/check?demo=1&src=github) · [Download the offline checker](https://github.com/kinglongxxx/feedlatch/releases/download/offline-v1.0.0/feedlatch-offline.html) · [Sample CSVs](fixtures)
 
 ## Check files without installing anything
 
 Save the **feedlatch-offline.html** release asset and open it in a current desktop browser. Choose **Risky sample** to see a 49.00 lamp drop to 4.90. Switch to **Corrected sample** for the clean file, or **Repeated feed** to see why new timestamps alone are inconclusive. Use **My files** for a pair of full snapshots. The [single-file edition](portable/) has no tracking, server or runtime dependency.
 
 Prefer a library? The ES module runs locally in a modern browser or Node.js. It has no package dependencies, never contacts a server and has no access to your shop. You decide what to do with the result.
+
+## Compare a physical count by location
+
+One lamp has 19 units on the books and 19 on the floor. East is short two and West has two extra. The [stocktake example](stocktake/) catches both differences, keeps an explicit zero separate from a missing scan and flags possible lost leading zeros. [Try the example in the browser](https://feedlatch.pages.dev/stocktake?demo=1&src=github) · [Watch the 24-second tour](https://feedlatch.pages.dev/demo?src=github).
+
+The [counting worksheet](stocktake/fixtures/stocktake-counted.csv) and [system export](stocktake/fixtures/stocktake-expected.csv) contain fictional data. Keep your own data private. For one file per supplier with a single row per SKU, use the original comparison engine instead.
 
 ## Try a manual n8n workflow
 
@@ -49,6 +55,10 @@ Compare the same baseline with these other files to try each result.
 | [stale.csv](fixtures/stale.csv) | hold | New timestamps and row order, same mapped data |
 | [invalid-rows.csv](fixtures/invalid-rows.csv) | hold | Blank and negative quantities, zero price, duplicate and blank SKUs |
 | [header-only.csv](fixtures/header-only.csv) | hold | No data rows |
+
+## Long SKU regression example
+
+Run `node examples/long-identifiers.mjs` to see why 20-digit identifiers stay as strings. The two example SKUs become identical if a JavaScript number conversion runs first. With text keys, the price drop and the stockout match the right items even after reordering. See [before](fixtures/long-ids-before.csv) and [after](fixtures/long-ids-after.csv).
 
 ## Use the module
 
