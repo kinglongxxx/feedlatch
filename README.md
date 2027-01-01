@@ -6,6 +6,8 @@
 
 [Run the six-issue demo](https://feedlatch.pages.dev/check?demo=1&src=github) · [Download the offline checker](https://github.com/kinglongxxx/feedlatch/releases/download/offline-v1.0.0/feedlatch-offline.html) · [Sample CSVs](fixtures)
 
+Need a finished workbook? [See a sample and request a $49 Excel or CSV comparison](https://feedlatch.pages.dev/service?src=github). This optional service matches two files by text ID and returns the shared rows and both sets of exceptions. The MIT checker stays free.
+
 ## Check files without installing anything
 
 Save the **feedlatch-offline.html** release asset and open it in a current desktop browser. Choose **Risky sample** to see a 49.00 lamp drop to 4.90. Switch to **Corrected sample** for the clean file, or **Repeated feed** to see why new timestamps alone are inconclusive. Use **My files** for a pair of full snapshots. The [single-file edition](portable/) has no tracking, server or runtime dependency.
