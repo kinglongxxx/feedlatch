@@ -143,6 +143,27 @@ Compare the same baseline with these other files to try each result.
 
 Run `node examples/long-identifiers.mjs` to see why 20-digit identifiers stay as strings. The two example SKUs become identical if a JavaScript number conversion runs first. With text keys, the price drop and the stockout match the right items even after reordering. See [before](fixtures/long-ids-before.csv) and [after](fixtures/long-ids-after.csv).
 
+### Can two order IDs become one while the quantities still add up?
+
+The [PostgreSQL to Worker test](examples/postgres-to-worker.mjs) creates two synthetic rows in PGlite and sends two different JSON encodings to a local Miniflare Worker. The numbers are small enough for a PostgreSQL `bigint`, but JavaScript rounds the second ID when it parses a JSON number.
+
+| What the Worker reads | Rows | Unique IDs | Total units |
+|---|---:|---:|---:|
+| Numeric IDs | 2 | 1 | 65 |
+| Text IDs | 2 | 2 | 65 |
+| Text IDs, then a repeat of the first row | 3 | 2 | 105 |
+
+Save the linked file in a fresh directory, then run these commands with Node.js 24 or later. These optional test dependencies are separate from the stock checker.
+
+```sh
+npm install --ignore-scripts --no-save @electric-sql/pglite@0.6.3 miniflare@4.20260515.0
+node postgres-to-worker.mjs
+```
+
+In the SQL query, `record_id::text` inside `json_build_object` preserves the digits. Casting the whole JSON document to text only preserves its spelling on the wire. The Worker can still round numeric tokens when it reads the document. The test makes no requests to your API or database.
+
+You can change the fictional values locally. For a test adapted to a specific mock response, FeedLatch offers an optional [US$49 API test](https://feedlatch.pages.dev/service?src=github&offer=api). Please keep real records and access details out of public issues.
+
 ## Use the module
 
 ```js
